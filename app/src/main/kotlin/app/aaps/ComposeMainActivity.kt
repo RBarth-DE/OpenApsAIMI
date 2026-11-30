@@ -625,6 +625,7 @@ class ComposeMainActivity : MetroAppCompatActivity() {
     @Composable
     private fun AppNavHost(navController: NavHostController) {
         val state by mainViewModel.uiState.collectAsStateWithLifecycle()
+        val permState by permissionsViewModel.uiState.collectAsStateWithLifecycle()
         val bolusState by bolusProgressData.state.collectAsStateWithLifecycle()
 
         // Keep skin collector alive for the whole shell (not only when Main is composed),
@@ -724,6 +725,8 @@ class ComposeMainActivity : MetroAppCompatActivity() {
                         handleSearchResultClick(entry, navController)
                     },
                     onSearchPluginToggle = { plugin -> searchViewModel.togglePlugin(plugin) },
+                    onSearchHistoryClick = { searchViewModel.onQueryChanged(it) },
+                    onSearchHistoryRemove = { searchViewModel.removeFromHistory(it) },
                     onConfirmSearchPluginSwitch = { searchViewModel.confirmPluginSwitch() },
                     onDismissSearchPluginSwitch = { searchViewModel.dismissPluginSwitch() },
                     onConfirmSearchHardwarePump = { searchViewModel.confirmHardwarePump() },
@@ -1116,6 +1119,10 @@ class ComposeMainActivity : MetroAppCompatActivity() {
 
             is NavigationRequest.PluginPreferences -> withProtection(ElementType.SETTINGS.protection) {
                 navController.navigate(AppRoute.PluginPreferences.createRoute(request.pluginKey))
+            }
+
+            is NavigationRequest.PluginCategory    -> withProtection(ElementType.SETTINGS.protection) {
+                navController.navigate(AppRoute.PluginCategory.createRoute(request.type.ordinal))
             }
         }
     }

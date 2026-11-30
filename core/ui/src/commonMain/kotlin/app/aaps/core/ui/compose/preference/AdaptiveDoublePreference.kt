@@ -33,7 +33,6 @@ import app.aaps.core.ui.compose.unitFormat
 import app.aaps.core.ui.compose.unitLabel
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import app.aaps.core.ui.compose.valueFormat
 import kotlin.math.floor
 
 /**

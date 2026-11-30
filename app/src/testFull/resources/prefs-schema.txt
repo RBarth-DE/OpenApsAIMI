@@ -49,9 +49,6 @@ LocalProfile_name_%d|ProfileComposedStringKey|true
 LocalProfile_profiles|ProfileIntKey|true
 LocalProfile_targethigh_%d|ProfileComposedStringKey|true
 LocalProfile_targetlow_%d|ProfileComposedStringKey|true
-Monitor_resumed_%s|LongComposedKey|true
-Monitor_start_%s|LongComposedKey|true
-Monitor_total_%s|LongComposedKey|true
 OApsAIMIAntiStallBias|DoubleKey|true
 OApsAIMIDeltaPosRelease|DoubleKey|true
 OApsAIMIHighBg|DoubleKey|true

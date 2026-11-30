@@ -56,6 +56,9 @@ class ProcessedDeviceStatusDataAndroidImpl(
     override val uploaderMap: HashMap<String, ProcessedDeviceStatusData.Uploader>
         get() = delegate.uploaderMap
 
+    override val activeUploaders: Map<String, ProcessedDeviceStatusData.Uploader>
+        get() = delegate.activeUploaders
+
     override var openAPSData: ProcessedDeviceStatusData.OpenAPSData
         get() = delegate.openAPSData
         set(value) {
@@ -82,11 +85,11 @@ class ProcessedDeviceStatusDataAndroidImpl(
 
         val level = when {
             pumpData.clock + nsSettingsStatus.extendedPumpSettings("urgentClock") * 60 * 1000L < dateUtil.now()                    -> ProcessedDeviceStatusData.Levels.URGENT
-            pumpData.reservoir < nsSettingsStatus.extendedPumpSettings("urgentRes")                                                -> ProcessedDeviceStatusData.Levels.URGENT
+            pumpData.reservoir?.let { it < nsSettingsStatus.extendedPumpSettings("urgentRes") } == true                                               -> ProcessedDeviceStatusData.Levels.URGENT
             pumpData.isPercent && pumpData.percent < nsSettingsStatus.extendedPumpSettings("urgentBattP")                          -> ProcessedDeviceStatusData.Levels.URGENT
             !pumpData.isPercent && pumpData.voltage > 0 && pumpData.voltage < nsSettingsStatus.extendedPumpSettings("urgentBattV") -> ProcessedDeviceStatusData.Levels.URGENT
             pumpData.clock + nsSettingsStatus.extendedPumpSettings("warnClock") * 60 * 1000L < dateUtil.now()                      -> ProcessedDeviceStatusData.Levels.WARN
-            pumpData.reservoir < nsSettingsStatus.extendedPumpSettings("warnRes")                                                  -> ProcessedDeviceStatusData.Levels.WARN
+            pumpData.reservoir?.let { it < nsSettingsStatus.extendedPumpSettings("warnRes") } == true                                                 -> ProcessedDeviceStatusData.Levels.WARN
             pumpData.isPercent && pumpData.percent < nsSettingsStatus.extendedPumpSettings("warnBattP")                            -> ProcessedDeviceStatusData.Levels.WARN
             !pumpData.isPercent && pumpData.voltage > 0 && pumpData.voltage < nsSettingsStatus.extendedPumpSettings("warnBattV")   -> ProcessedDeviceStatusData.Levels.WARN
             else                                                                                                                    -> ProcessedDeviceStatusData.Levels.INFO

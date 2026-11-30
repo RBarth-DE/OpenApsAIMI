@@ -132,14 +132,6 @@ fun StatsScreen(
             onDismiss = { viewModel.dismissRecalculateDialog() }
         )
     }
-
-    if (state.showResetActivityDialog) {
-        OkCancelDialog(
-            message = stringResource(UiStrings.do_you_want_reset_activity_stats),
-            onConfirm = { viewModel.confirmResetActivityStats() },
-            onDismiss = { viewModel.dismissResetActivityDialog() }
-        )
-    }
 }
 
 @Composable
@@ -176,37 +168,6 @@ private fun InsulinTab(state: StatsUiState, viewModel: StatsViewModel) {
                     state.tddStatsData?.let { data ->
                         TddStatsCompose(
                             tddStatsData = data,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                }
-            }
-        }
-
-        // Android only, see StatsViewModel.showActivityStats
-        if (viewModel.showActivityStats) StatsSection(
-            title = stringResource(UiStrings.activity_monitor),
-            trailing = if (state.activityLoading) null else {
-                {
-                    FilledTonalButton(onClick = { viewModel.showResetActivityDialog() }) {
-                        Text(text = stringResource(CoreUiStrings.reset))
-                    }
-                }
-            }
-        ) {
-            Crossfade(
-                targetState = state.activityLoading,
-                label = stringResource(CoreUiStrings.loading)
-            ) { isLoading ->
-                if (isLoading) {
-                    LoadingSection(
-                        title = stringResource(UiStrings.activity_monitor),
-                        message = stringResource(UiStrings.calculation_in_progress)
-                    )
-                } else {
-                    state.activityStatsData?.let { data ->
-                        ActivityStatsCompose(
-                            activityStats = data,
                             modifier = Modifier.fillMaxWidth()
                         )
                     }

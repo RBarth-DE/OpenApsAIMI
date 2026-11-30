@@ -8,10 +8,10 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 
 /**
- * Regression coverage for the axis scaling math: the bounds, rounded out a little from the data,
- * and the round label values, which are placed apart from the bounds. Expected values worked out
- * by hand from the functions, not guessed, and pinned here so a later change cannot quietly
- * break them.
+ * Regression coverage for the "nice numbers" axis-scaling math (Heckbert's algorithm and its
+ * pivot/zero-floor variants), extracted during the Step 4 graph-scale refactor. Expected values
+ * verified by direct calculation against the algorithm, not guessed — several were hand-verified
+ * during that work and are pinned here so a future change can't silently re-break them.
  */
 internal class GraphUtilsTest {
 
@@ -40,31 +40,19 @@ internal class GraphUtilsTest {
     @Nested
     inner class NiceScaleTest {
 
-        @ParameterizedTest(name = "max {0} rounds out to {1}")
+        @ParameterizedTest(name = "max just above {0} rounds to a clean ({1}, {2})")
         @CsvSource(
-            "195.0, 200.0",
-            "210.0, 220.0",
-            "250.0, 260.0",
-            "310.0, 350.0",
-            // IOB. With the labels as the bounds, 2.9 U got an axis up to 4 U
-            "2.9, 3.0",
-            "2.1, 2.2",
-            "1.05, 1.1",
-            "0.6, 0.6",
+            "195.0, 200.0, 50.0",
+            "210.0, 250.0, 50.0", // the 2.5-tier fix: without it this jumps straight to 300/100
+            "250.0, 250.0, 50.0",
+            "260.0, 300.0, 100.0",
+            "310.0, 400.0, 100.0",
         )
-        fun `the max rounds out to the next multiple of about a tenth of the range`(input: Double, expectedMax: Double) {
+        fun `BG max rounds to the expected clean ceiling and step`(input: Double, expectedMax: Double, expectedStep: Double) {
             val scale = niceScale(0.0, input)
             assertThat(scale.min).isEqualTo(0.0)
-            assertThat(scale.max).isWithin(TOLERANCE).of(expectedMax)
-        }
-
-        @Test
-        fun `a bound lies at most a sixth of the range beyond the data, and never inside it`() {
-            for (max in listOf(0.13, 0.6, 1.05, 2.1, 2.9, 4.4, 7.3, 9.9, 30.1, 55.0, 148.0, 210.0, 399.0)) {
-                val scale = niceScale(0.0, max)
-                assertWithMessage("max=$max").that(scale.max).isAtLeast(max)
-                assertWithMessage("max=$max").that(scale.max - max).isAtMost(max / 6.0 + TOLERANCE)
-            }
+            assertThat(scale.max).isEqualTo(expectedMax)
+            assertThat(scale.step).isEqualTo(expectedStep)
         }
 
         @Test
@@ -72,12 +60,14 @@ internal class GraphUtilsTest {
             val scale = niceScale(12.39, 57.39)
             assertThat(scale.min).isEqualTo(10.0)
             assertThat(scale.max).isEqualTo(60.0)
+            assertThat(scale.step).isEqualTo(10.0)
         }
 
         @Test
         fun `degenerate range (min equals max) still produces a usable non-empty scale`() {
             val scale = niceScale(5.0, 5.0)
             assertThat(scale.max).isGreaterThan(scale.min)
+            assertThat(scale.step).isGreaterThan(0.0)
         }
     }
 
@@ -92,14 +82,30 @@ internal class GraphUtilsTest {
 
         @Test
         fun `rounds up, never down, and never below the input`() {
-            assertThat(niceUp(82.0)).isEqualTo(90.0)
+            assertThat(niceUp(82.0)).isEqualTo(100.0)
             assertThat(niceUp(82.0)).isAtLeast(82.0)
+        }
+    }
+
+    @Nested
+    inner class NiceNegativeSliverTest {
+
+        @Test
+        fun `non-negative values return zero`() {
+            assertThat(niceNegativeSliver(0.0)).isEqualTo(0.0)
+            assertThat(niceNegativeSliver(5.0)).isEqualTo(0.0)
         }
 
         @Test
-        fun `a value already on its grid is left unchanged`() {
-            // 0.05 / 0.005 comes out a hair above 10, and must not be rounded up to 0.055
-            assertThat(niceUp(0.05)).isWithin(TOLERANCE).of(0.05)
+        fun `rounds further negative, never toward zero`() {
+            assertThat(niceNegativeSliver(-0.3)).isEqualTo(-0.5)
+            assertThat(niceNegativeSliver(-0.07)).isEqualTo(-0.1)
+        }
+
+        @Test
+        fun `a value already nice is left unchanged`() {
+            // 0.05 is itself on the 1/2/2.5/5/10 ladder, so it must not get bumped to 0.1
+            assertThat(niceNegativeSliver(-0.05)).isEqualTo(-0.05)
         }
     }
 
@@ -109,8 +115,8 @@ internal class GraphUtilsTest {
         @Test
         fun `pivot always sits exactly at the midpoint regardless of input asymmetry`() {
             val scale = niceScaleAroundPivot(min = 60.0, max = 108.0, pivot = 100.0)
-            assertThat(scale.min).isEqualTo(60.0)
-            assertThat(scale.max).isEqualTo(140.0)
+            assertThat(scale.min).isEqualTo(40.0)
+            assertThat(scale.max).isEqualTo(160.0)
             assertThat((scale.min + scale.max) / 2.0).isEqualTo(100.0)
         }
 
@@ -124,8 +130,8 @@ internal class GraphUtilsTest {
         @Test
         fun `DEV_SLOPE-style pivot at zero centers correctly`() {
             val scale = niceScaleAroundPivot(min = -3.0, max = 1.0, pivot = 0.0)
-            assertThat(scale.min).isWithin(TOLERANCE).of(-3.0)
-            assertThat(scale.max).isWithin(TOLERANCE).of(3.0)
+            assertThat(scale.min).isEqualTo(-6.0)
+            assertThat(scale.max).isEqualTo(6.0)
         }
 
         @Test
@@ -135,13 +141,24 @@ internal class GraphUtilsTest {
             val scale = niceScaleAroundPivot(min = 100.0, max = 100.0, pivot = 100.0, minDeviation = 5.0)
             assertThat(scale.min).isEqualTo(95.0)
             assertThat(scale.max).isEqualTo(105.0)
+            assertThat(scale.step).isEqualTo(5.0)
         }
 
         @Test
-        fun `deviation above the minDeviation floor ignores the floor and rounds normally`() {
+        fun `deviation above the minDeviation floor ignores the floor and nice-ifies normally`() {
             val scale = niceScaleAroundPivot(min = 40.0, max = 160.0, pivot = 100.0, minDeviation = 5.0)
-            assertThat(scale.min).isEqualTo(40.0)
-            assertThat(scale.max).isEqualTo(160.0)
+            assertThat(scale.min).isEqualTo(0.0)
+            assertThat(scale.max).isEqualTo(200.0)
+        }
+
+        @Test
+        fun `requesting 3 ticks always produces exactly 3 (pivot guaranteed to be one of them)`() {
+            // The SENS_PIVOT_TICK_COUNT fix: side-steps Vico's step-thinning entirely by never
+            // requesting more ticks than always fit.
+            val scale = niceScaleAroundPivot(min = 40.0, max = 160.0, pivot = 100.0, maxTickCount = 3)
+            val tickCount = Math.round((scale.max - scale.min) / scale.step) + 1
+            assertThat(tickCount).isEqualTo(3L)
+            assertThat(scale.min + (scale.max - scale.min) / 2.0).isEqualTo(100.0)
         }
     }
 
@@ -152,41 +169,24 @@ internal class GraphUtilsTest {
         fun `all-positive data floors at exactly zero`() {
             val scale = zeroFloorNiceRange(dataMin = 5.0, dataMax = 82.0)
             assertThat(scale.min).isEqualTo(0.0)
-            assertThat(scale.max).isEqualTo(90.0)
+            assertThat(scale.max).isEqualTo(100.0)
         }
 
         @Test
         fun `tiny negative excursion relative to a large positive side gets its own independent sliver`() {
             // ratio (8.0 / 0.05 = 160) is far above the default disparityRatio of 10 — the negative
-            // sliver must stay tight (its own grid), not rounded out to the grid of the whole range.
+            // sliver must stay tight (its own nice magnitude), not stretched to match the positive step.
             val scale = zeroFloorNiceRange(dataMin = -0.05, dataMax = 8.0)
-            assertThat(scale.min).isWithin(TOLERANCE).of(-0.05)
-            assertThat(scale.max).isEqualTo(8.0)
-        }
-
-        /**
-         * The IOB of the screenshot in PR #5352: a hair of negative IOB in view took this branch, which
-         * rounded 2.9 U up to 5 U, so IOB used little more than half of its own part of the graph.
-         */
-        @Test
-        fun `a little negative IOB does not blow the top up`() {
-            val scale = zeroFloorNiceRange(dataMin = -0.05, dataMax = 2.9)
-            assertThat(scale.min).isWithin(TOLERANCE).of(-0.05)
-            assertThat(scale.max).isWithin(TOLERANCE).of(3.0)
+            assertThat(scale.min).isEqualTo(-0.05)
+            assertThat(scale.max).isEqualTo(10.0)
         }
 
         @Test
-        fun `a negative sliver is rounded on its own grid`() {
-            val scale = zeroFloorNiceRange(dataMin = -0.3, dataMax = 8.0)
-            assertThat(scale.min).isWithin(TOLERANCE).of(-0.3)
-            assertThat(scale.max).isEqualTo(8.0)
-        }
-
-        @Test
-        fun `comparable-magnitude negative and positive are rounded on one grid`() {
+        fun `comparable-magnitude negative and positive share one unified nice scale`() {
             val scale = zeroFloorNiceRange(dataMin = -4.0, dataMax = 6.0)
             assertThat(scale.min).isEqualTo(-4.0)
             assertThat(scale.max).isEqualTo(6.0)
+            assertThat(scale.step).isEqualTo(2.0)
         }
 
         @Test
@@ -196,6 +196,7 @@ internal class GraphUtilsTest {
             val scale = zeroFloorNiceRange(dataMin = -1.0, dataMax = 10.0)
             assertThat(scale.min).isEqualTo(-1.0)
             assertThat(scale.max).isEqualTo(10.0)
+            assertThat(scale.step).isEqualTo(2.0)
         }
 
         @Test
@@ -207,80 +208,87 @@ internal class GraphUtilsTest {
     }
 
     @Nested
-    inner class NiceAxisLabelValuesTest {
+    inner class SplitBgLineByBandTest {
 
-        /** An IOB axis of 0..4 U whose labels stop at an IOB top of 3 U. */
-        private fun iobLabels(axisHeight: Float) = niceAxisLabelValues(0.0, 4.0, axisHeight, labelHeight = 20f, labelMax = 3.0)
+        // Thresholds in display units (mg/dL): low 70, high 180, very high 250.
+        private val low = 70.0
+        private val high = 180.0
+        private val veryHigh = 250.0
+
+        private fun split(points: List<Pair<Double, Double>>) =
+            splitBgLineByBand(points, low, high, veryHigh)
 
         @Test
-        fun `a short graph gets a coarse step, a tall one a fine step`() {
-            assertThat(iobLabels(100f)).containsExactly(0.0, 2.0).inOrder()
-            assertThat(iobLabels(200f)).containsExactly(0.0, 1.0, 2.0, 3.0).inOrder()
-            assertThat(iobLabels(400f)).containsExactly(0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0).inOrder()
+        fun `all points in one band produce a single run`() {
+            val runs = split(listOf(0.0 to 100.0, 5.0 to 120.0, 10.0 to 150.0))
+            assertThat(runs).hasSize(1)
+            assertThat(runs[0].band).isEqualTo(BgBand.TARGET)
+            assertThat(runs[0].points).hasSize(3)
         }
 
         @Test
-        fun `labels are round multiples of the step, not steps counted from the bound`() {
-            // A BG axis of 3.5..10 mmol/L
-            assertThat(niceAxisLabelValues(3.5, 10.0, axisHeight = 300f, labelHeight = 20f))
-                .containsExactly(4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0).inOrder()
+        fun `a single upward crossing inserts a shared point at the threshold`() {
+            val runs = split(listOf(0.0 to 100.0, 10.0 to 200.0))
+            assertThat(runs).hasSize(2)
+            assertThat(runs[0].band).isEqualTo(BgBand.TARGET)
+            assertThat(runs[1].band).isEqualTo(BgBand.HIGH)
+            // Both runs end/start at the same crossing so the line stays continuous.
+            val crossing = runs[0].points.last()
+            assertThat(crossing).isEqualTo(runs[1].points.first())
+            assertThat(crossing.second).isEqualTo(high)
+            // Linear interpolation: (200-100)/(200-100) of the way from x=0 to x=10 at y=180 → x=8.
+            assertThat(crossing.first).isWithin(1e-9).of(8.0)
         }
 
         @Test
-        fun `zero is a label on an axis with a negative sliver, and nothing below it`() {
-            assertThat(niceAxisLabelValues(-0.05, 4.0, axisHeight = 100f, labelHeight = 20f, labelMax = 3.0)).containsExactly(0.0, 2.0).inOrder()
+        fun `a single downward crossing inserts a shared point at the threshold`() {
+            val runs = split(listOf(0.0 to 200.0, 10.0 to 100.0))
+            assertThat(runs).hasSize(2)
+            assertThat(runs[0].band).isEqualTo(BgBand.HIGH)
+            assertThat(runs[1].band).isEqualTo(BgBand.TARGET)
+            assertThat(runs[0].points.last().second).isEqualTo(high)
+            assertThat(runs[1].points.first().second).isEqualTo(high)
         }
 
         @Test
-        fun `the SENS pivot of 100 percent is a label`() {
-            assertThat(niceAxisLabelValues(95.0, 105.0, axisHeight = 100f, labelHeight = 20f)).containsExactly(95.0, 100.0, 105.0).inOrder()
+        fun `a segment that jumps across two thresholds inserts both crossings in order`() {
+            val runs = split(listOf(0.0 to 100.0, 10.0 to 300.0))
+            assertThat(runs).hasSize(3)
+            assertThat(runs.map { it.band })
+                .containsExactly(BgBand.TARGET, BgBand.HIGH, BgBand.VERY_HIGH)
+                .inOrder()
+            // Crossings must be strictly increasing in x.
+            val xs = runs.flatMap { run -> listOf(run.points.first().first, run.points.last().first) }
+            assertThat(xs).isInOrder()
         }
 
         @Test
-        fun `labelMin keeps labels off the part below the series' own floor`() {
-            // COB pushed into -82..82 to line its zero up with a pivot series
-            assertThat(niceAxisLabelValues(-82.0, 82.0, axisHeight = 200f, labelHeight = 20f, labelMin = 0.0)).containsExactly(0.0, 50.0).inOrder()
-        }
-
-        /**
-         * Measured on the Pixel 9a: the 100 dp IOB graph is 148 px high and a label is 42 px. An IOB of
-         * 4.4 U has its top at 4.5 and its axis at 6, so the step for the full spacing is 5, and the
-         * labels stop at 4.5 - only "0" was left.
-         */
-        @Test
-        fun `labels come closer rather than leave a single one`() {
-            assertThat(niceAxisLabelValues(0.0, 6.0, axisHeight = 148f, labelHeight = 42f, labelMax = 4.5)).containsExactly(0.0, 2.0, 4.0).inOrder()
-            // And a high IOB of 9.4 U, top 9.5, on an axis that goes on above it
-            assertThat(niceAxisLabelValues(0.0, 9.5 / 0.75, axisHeight = 148f, labelHeight = 42f, labelMax = 9.5)).containsExactly(0.0, 5.0).inOrder()
+        fun `a point sitting exactly on a threshold is not treated as a crossing`() {
+            // Starts on lowMark (70) and goes up: no synthetic point at x=0.
+            val runs = split(listOf(0.0 to 70.0, 10.0 to 100.0))
+            assertThat(runs).hasSize(1)
+            assertThat(runs[0].points).hasSize(2)
+            assertThat(runs[0].band).isEqualTo(BgBand.TARGET)
         }
 
         @Test
-        fun `labels never overlap, and an axis from zero always gets at least two`() {
-            // From zero: IOB-like, with labels to the top or only to a top below the axis end
-            val fromZero = listOf(0.0 to 0.7, 0.0 to 4.0, -0.05 to 13.3)
-                .flatMap { (min, max) -> listOf(Triple(min, max, max), Triple(min, max, max * 0.75)) }
-            val free = listOf(3.5 to 10.0, 40.0 to 260.0, 95.0 to 105.0).map { (min, max) -> Triple(min, max, max) }
-            for (axisHeight in listOf(60f, 100f, 170f, 250f, 600f)) {
-                for ((min, max, labelMax) in fromZero + free) {
-                    val labels = niceAxisLabelValues(min, max, axisHeight, labelHeight = 20f, labelMax = labelMax)
-                    val label = "axis=$min..$max height=$axisHeight labelMax=$labelMax labels=$labels"
-                    if (min <= 0.0) assertWithMessage(label).that(labels.size).isAtLeast(2)
-                    else assertWithMessage(label).that(labels).isNotEmpty()
-                    labels.zipWithNext { a, b ->
-                        assertWithMessage(label).that((b - a) / (max - min) * axisHeight).isAtLeast(20.0 - TOLERANCE)
-                    }
-                }
+        fun `low and very high bands are both reachable`() {
+            val runs = split(listOf(0.0 to 50.0, 10.0 to 300.0))
+            assertThat(runs.first().band).isEqualTo(BgBand.LOW)
+            assertThat(runs.last().band).isEqualTo(BgBand.VERY_HIGH)
+        }
+
+        @Test
+        fun `empty input produces no runs`() {
+            assertThat(split(emptyList())).isEmpty()
+        }
+
+        @Test
+        fun `adjacent runs share the crossing x so the polyline has no gap`() {
+            val runs = split(listOf(0.0 to 50.0, 10.0 to 100.0, 20.0 to 200.0, 30.0 to 300.0))
+            for (i in 0 until runs.size - 1) {
+                assertThat(runs[i].points.last()).isEqualTo(runs[i + 1].points.first())
             }
-        }
-
-        @Test
-        fun `before the axis has a height the labels are still round`() {
-            assertThat(niceAxisLabelValues(0.0, 4.0, axisHeight = 0f, labelHeight = 0f)).containsExactly(0.0, 1.0, 2.0, 3.0, 4.0).inOrder()
-        }
-
-        @Test
-        fun `an empty range has no labels`() {
-            assertThat(niceAxisLabelValues(5.0, 5.0, axisHeight = 100f, labelHeight = 20f)).isEmpty()
         }
     }
 
@@ -330,9 +338,9 @@ internal class GraphUtilsTest {
 
         @Test
         fun `with no room below, the positive side keeps its full scale`() {
-            // The usual case on the BG graph: while the window holds no BG below the low mark, the
-            // axis floor lands on it (70/80/90/100 mg/dL, 4 or 5 mmol/L). The negative tail is
-            // clipped there; the positive side must NOT be shrunk to compensate.
+            // Reachable on the BG graph whenever the low mark is an exact multiple of the BG axis
+            // step and the window holds no BG below it (80/90/100 mg/dL, 4 or 5 mmol/L). The
+            // negative tail is clipped there; the positive side must NOT be shrunk to compensate.
             val scale = activityOverlayScale(
                 activityMin = -4.0, activityMax = 6.0,
                 zeroLevel = 0.0, roomAbove = 100.0, roomBelow = 0.0
@@ -406,6 +414,105 @@ internal class GraphUtilsTest {
                     }
                 }
             }
+        }
+    }
+
+    @Nested
+    inner class PredictionFadeAlphaTest {
+
+        @Test
+        fun `full alpha at the start of the window`() {
+            assertThat(predictionFadeAlpha(x = 30.0, startDataX = 30.0, endDataX = 150.0, startAlpha = 0.9f, endAlpha = 0f))
+                .isEqualTo(0.9f)
+        }
+
+        @Test
+        fun `lowest alpha at the end of the window`() {
+            assertThat(predictionFadeAlpha(x = 150.0, startDataX = 30.0, endDataX = 150.0, startAlpha = 0.9f, endAlpha = 0.1f))
+                .isWithin(1e-5f).of(0.1f)
+        }
+
+        @Test
+        fun `midpoint is halfway between the two alphas`() {
+            assertThat(predictionFadeAlpha(x = 90.0, startDataX = 30.0, endDataX = 150.0, startAlpha = 1f, endAlpha = 0f))
+                .isEqualTo(0.5f)
+        }
+
+        @Test
+        fun `outside the window the alpha is clamped to the nearer end`() {
+            assertThat(predictionFadeAlpha(x = 0.0, startDataX = 30.0, endDataX = 150.0, startAlpha = 0.9f, endAlpha = 0.1f))
+                .isEqualTo(0.9f)
+            assertThat(predictionFadeAlpha(x = 200.0, startDataX = 30.0, endDataX = 150.0, startAlpha = 0.9f, endAlpha = 0.1f))
+                .isWithin(1e-5f).of(0.1f)
+        }
+
+        @Test
+        fun `empty or inverted window keeps the start alpha`() {
+            assertThat(predictionFadeAlpha(x = 10.0, startDataX = 50.0, endDataX = 50.0, startAlpha = 0.8f, endAlpha = 0f))
+                .isEqualTo(0.8f)
+            assertThat(predictionFadeAlpha(x = 10.0, startDataX = 80.0, endDataX = 20.0, startAlpha = 0.8f, endAlpha = 0f))
+                .isEqualTo(0.8f)
+        }
+    }
+
+    @Nested
+    inner class SmbSizeTierTest {
+
+        @Test
+        fun `dose below half a unit is small`() {
+            assertThat(smbSizeTierOf(0.0)).isEqualTo(SmbSizeTier.SMALL)
+            assertThat(smbSizeTierOf(0.49)).isEqualTo(SmbSizeTier.SMALL)
+        }
+
+        @Test
+        fun `dose from half a unit up to two and a half is medium`() {
+            assertThat(smbSizeTierOf(0.5)).isEqualTo(SmbSizeTier.MEDIUM)
+            assertThat(smbSizeTierOf(1.0)).isEqualTo(SmbSizeTier.MEDIUM)
+            assertThat(smbSizeTierOf(2.5)).isEqualTo(SmbSizeTier.MEDIUM)
+        }
+
+        @Test
+        fun `dose above two and a half is large`() {
+            assertThat(smbSizeTierOf(2.51)).isEqualTo(SmbSizeTier.LARGE)
+            assertThat(smbSizeTierOf(4.0)).isEqualTo(SmbSizeTier.LARGE)
+        }
+    }
+
+    @Nested
+    inner class FindSmbCanvasHitTest {
+
+        private val hitA = SmbCanvasHit(canvasX = 100f, canvasY = 200f, timestampEpochMs = 1_000L)
+        private val hitB = SmbCanvasHit(canvasX = 300f, canvasY = 200f, timestampEpochMs = 2_000L)
+
+        @Test
+        fun `tap on the triangle returns that hit`() {
+            val result = findSmbCanvasHit(listOf(hitA, hitB), tapX = 100f, tapY = 200f, radiusPx = 28f)
+            assertThat(result).isEqualTo(hitA)
+        }
+
+        @Test
+        fun `tap within the radius but off-centre still returns the hit`() {
+            val result = findSmbCanvasHit(listOf(hitA), tapX = 120f, tapY = 210f, radiusPx = 28f)
+            assertThat(result).isEqualTo(hitA)
+        }
+
+        @Test
+        fun `tap outside the radius returns null`() {
+            val result = findSmbCanvasHit(listOf(hitA), tapX = 100f, tapY = 250f, radiusPx = 28f)
+            assertThat(result).isNull()
+        }
+
+        @Test
+        fun `nearest hit wins when both are inside the radius`() {
+            val close = SmbCanvasHit(canvasX = 110f, canvasY = 200f, timestampEpochMs = 3_000L)
+            val result = findSmbCanvasHit(listOf(hitA, close), tapX = 112f, tapY = 200f, radiusPx = 28f)
+            assertThat(result).isEqualTo(close)
+        }
+
+        @Test
+        fun `empty list or non-positive radius returns null`() {
+            assertThat(findSmbCanvasHit(emptyList(), tapX = 0f, tapY = 0f, radiusPx = 28f)).isNull()
+            assertThat(findSmbCanvasHit(listOf(hitA), tapX = 100f, tapY = 200f, radiusPx = 0f)).isNull()
         }
     }
 

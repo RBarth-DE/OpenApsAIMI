@@ -2,13 +2,14 @@ package app.aaps.ui.compose.overview.chips
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -21,6 +22,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextOverflow
 import app.aaps.core.data.model.TT
 import app.aaps.core.interfaces.navigation.ElementType
@@ -40,6 +42,9 @@ import app.aaps.core.ui.compose.stringResourceOrNull
 import app.aaps.core.ui.compose.ttReasonColor
 import app.aaps.ui.UiStrings
 import app.aaps.ui.compose.main.TempTargetChipState
+import app.aaps.ui.compose.overview.LocalOverviewGlass
+import app.aaps.ui.compose.overview.OverviewGlassChipFrame
+import androidx.compose.foundation.layout.fillMaxHeight
 
 /**
  * @see TempTargetChipActivePreview
@@ -62,8 +67,11 @@ fun TempTargetChip(
         TempTargetChipState.None     -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     val textColor = MaterialTheme.colorScheme.onSurfaceVariant
-    // No fill: the icon colour tells a temp target and an adjusted target apart, and a temp target with
-    // an end gets a shade for the time passed, see chipShade
+    val containerColor = when (state) {
+        TempTargetChipState.Active   -> iconColor.copy(alpha = 0.2f)
+        TempTargetChipState.Adjusted -> iconColor.copy(alpha = 0.2f)
+        TempTargetChipState.None     -> Color.Transparent
+    }
     val haptic = LocalHapticFeedback.current
 
     // Why a temp target is running was carried only by which of the four icons was drawn, so
@@ -76,25 +84,16 @@ fun TempTargetChip(
         TempTargetChipState.Adjusted -> stringResource(UiStrings.a11y_tt_adjusted)
         TempTargetChipState.None     -> stringResource(UiStrings.a11y_tt_none)
     }
-    Surface(
-        onClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onClick() },
-        enabled = enabled,
-        shape = RoundedCornerShape(AapsSpacing.chipCornerRadius),
-        color = Color.Transparent,
-        modifier = modifier
-            .fillMaxWidth()
-            .height(AapsSpacing.chipHeight * LocalAapsScale.current)
-            .then(
-                if (reasonState != null) Modifier.semantics { stateDescription = reasonState }
-                else Modifier
-            )
-    ) {
-        Box(modifier = Modifier.fillMaxSize().chipShade(progress)) {
+    val content: @Composable () -> Unit = {
+        Column (
+            modifier = Modifier.fillMaxHeight()
+        ){
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = AapsSpacing.medium, vertical = AapsSpacing.small)
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(horizontal = AapsSpacing.small, vertical = 0.dp)
             ) {
                 Icon(
                     // With no temp target the chip shows the profile target, which is not a manual
@@ -113,13 +112,59 @@ fun TempTargetChip(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .weight(1f, fill = false)
-                        .padding(start = AapsSpacing.medium)
+                        .padding(start = AapsSpacing.small)
                 )
                 if (sceneManaged) {
                     SceneBadge(modifier = Modifier.padding(start = AapsSpacing.small))
                 }
             }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(AapsSpacing.chipProgressHeight)
+            ) {
+                if (progress > 0f) {
+                    LinearProgressIndicator(
+                        progress = { progress },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(AapsSpacing.chipProgressHeight),
+                        color = iconColor,
+                        trackColor = iconColor.copy(alpha = 0.3f)
+                    )
+                }
+            }
         }
+    }
+    val glass = LocalOverviewGlass.current
+    if (glass.enabled) {
+        OverviewGlassChipFrame(
+            modifier = modifier
+                .fillMaxWidth()
+                .height(AapsSpacing.chipHeight * LocalAapsScale.current)
+                .then(
+                    if (reasonState != null) Modifier.semantics { stateDescription = reasonState }
+                    else Modifier
+                ),
+            onClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onClick() },
+            enabled = enabled
+        ) { content() }
+    } else {
+        Surface(
+            onClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onClick() },
+            enabled = enabled,
+            shape = RoundedCornerShape(AapsSpacing.chipCornerRadius),
+            color = containerColor,
+            shadowElevation = 0.dp,
+            tonalElevation = 0.dp,
+            modifier = modifier
+                .fillMaxWidth()
+                .height(AapsSpacing.chipHeight * LocalAapsScale.current)
+                .then(
+                    if (reasonState != null) Modifier.semantics { stateDescription = reasonState }
+                    else Modifier
+                )
+        ) { content() }
     }
 }
 

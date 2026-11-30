@@ -68,16 +68,20 @@ class StatusLightHandler @Inject constructor(
 
         val insulinUnit = rh.gs(app.aaps.core.ui.R.string.insulin_unit_shortname)
         if (cannulaUsage != null) scope.launch { handleUsage(cannulaUsage, insulinUnit) }
-        if (pump.pumpDescription.isPatchPump) {
+        // The pump reports null while it does not know its reservoir level. Show nothing then, not 0 U.
+        val reservoirIu = pump.reservoirLevel.value?.iU(concentrationHelper.concentration)
+        if (reservoirIu == null) {
+            reservoirLevel?.text = ""
+        } else if (pump.pumpDescription.isPatchPump) {
             handlePatchReservoirLevel(
                 reservoirLevel,
                 IntKey.OverviewResCritical, IntKey.OverviewResWarning,
-                pump.reservoirLevel.value.iU(concentrationHelper.concentration),
+                reservoirIu,
                 insulinUnit,
                 pump.pumpDescription.maxReservoirReading.toDouble()
             )
         } else {
-            handleLevel(reservoirLevel, IntKey.OverviewResCritical, IntKey.OverviewResWarning, pump.reservoirLevel.value.iU(concentrationHelper.concentration), insulinUnit)
+            handleLevel(reservoirLevel, IntKey.OverviewResCritical, IntKey.OverviewResWarning, reservoirIu, insulinUnit)
         }
         if (!config.AAPSCLIENT) {
             if (bgSource.sensorBatteryLevel != -1)

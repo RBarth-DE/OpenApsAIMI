@@ -71,7 +71,8 @@ import app.aaps.core.objects.extensions.put
 import app.aaps.core.objects.extensions.store
 import app.aaps.core.objects.extensions.target
 import app.aaps.core.objects.profile.ProfileSealed
-import app.aaps.core.utils.MidnightUtils
+import app.aaps.core.data.time.SystemTimeZone
+import app.aaps.core.interfaces.utils.MidnightTime
 import app.aaps.plugins.aps.ApsStrings
 import app.aaps.plugins.aps.R
 import app.aaps.plugins.aps.events.EventOpenAPSUpdateGui
@@ -700,7 +701,7 @@ open class OpenAPSBoostPlugin @Inject constructor(
         profilePercent: Int
     ): BoostActivityResult {
         val debug = StringBuilder()
-        val midnight = now - MidnightUtils.milliSecFromMidnight(now)
+        val midnight = now - MidnightTime.millisFromMidnight(now, SystemTimeZone.current())
         val sleepInMillis = (3600000.0 * sleepInHours).toLong()
 
         // Boost is active whenever the user is NOT in their night/sleep period. The night/sleep period
@@ -1114,7 +1115,7 @@ open class OpenAPSBoostPlugin @Inject constructor(
 
         if (!hardLimits.checkHardLimits(profile.iCfg.dia, app.aaps.core.interfaces.R.string.profile_dia, hardLimits.minDia(), hardLimits.maxDia())) return
         if (!hardLimits.checkHardLimits(
-                profile.getIcTimeFromMidnight(MidnightUtils.secondsFromMidnight()),
+                profile.getIcTimeFromMidnight(MidnightTime.secondsFromMidnight(SystemTimeZone.current())),
                 app.aaps.core.interfaces.R.string.profile_carbs_ratio_value,
                 hardLimits.minIC(),
                 hardLimits.maxIC()
@@ -2631,7 +2632,7 @@ open class OpenAPSBoostPlugin @Inject constructor(
     private fun isInNightSleepPeriod(): Boolean {
         if (!preferences.getBoostDosing(BooleanKey.ApsBoostNightModeEnabled)) return false
         val now = System.currentTimeMillis()
-        val midnight = now - MidnightUtils.milliSecFromMidnight(now)
+        val midnight = now - MidnightTime.millisFromMidnight(now, SystemTimeZone.current())
         val start = midnight + parseTimeToMillisOrDefault(preferences.getBoostDosing(StringKey.ApsBoostNightModeStart), "22:00")
         val end = midnight + parseTimeToMillisOrDefault(preferences.getBoostDosing(StringKey.ApsBoostNightModeEnd), "07:00")
         // Equal-times guard (2026-07-02): with start==end the wrap-branch union covers the whole

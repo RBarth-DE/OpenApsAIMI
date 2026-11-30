@@ -8,7 +8,6 @@ import app.aaps.core.data.model.GV
 import app.aaps.core.data.model.SourceSensor
 import app.aaps.core.data.model.TB
 import app.aaps.core.data.model.TrendArrow
-import app.aaps.core.interfaces.configuration.Config
 import app.aaps.core.interfaces.db.PersistenceLayer
 import app.aaps.core.interfaces.logging.UserEntryLogger
 import app.aaps.core.interfaces.profile.ProfileUtil
@@ -20,7 +19,6 @@ import app.aaps.core.interfaces.utils.DateUtil
 import app.aaps.core.keys.StringNonKey
 import app.aaps.core.keys.UnitDoubleKey
 import app.aaps.core.keys.interfaces.Preferences
-import app.aaps.ui.activityMonitor.ActivityStatsProvider
 import app.aaps.ui.compose.stats.AgpStatsRange
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
@@ -51,14 +49,12 @@ internal class StatsViewModelTest {
     @Mock private lateinit var tddCalculator: TddCalculator
     @Mock private lateinit var tirCalculator: TirCalculator
     @Mock private lateinit var dexcomTirCalculator: DexcomTirCalculator
-    @Mock private lateinit var activityMonitor: ActivityStatsProvider
     @Mock private lateinit var persistenceLayer: PersistenceLayer
     @Mock private lateinit var rh: ResourceHelper
     @Mock private lateinit var uel: UserEntryLogger
     @Mock private lateinit var dateUtil: DateUtil
     @Mock private lateinit var profileUtil: ProfileUtil
     @Mock private lateinit var preferences: Preferences
-    @Mock private lateinit var config: Config
 
     private lateinit var sut: StatsViewModel
 
@@ -78,8 +74,8 @@ internal class StatsViewModelTest {
         whenever(persistenceLayer.observeChanges(EB::class)).thenReturn(emptyFlow())
         whenever(persistenceLayer.observeChanges(EPS::class)).thenReturn(emptyFlow())
         sut = StatsViewModel(
-            tddCalculator, tirCalculator, dexcomTirCalculator, activityMonitor, persistenceLayer,
-            rh, uel, dateUtil, profileUtil, preferences, config
+            tddCalculator, tirCalculator, dexcomTirCalculator, persistenceLayer,
+            rh, uel, dateUtil, profileUtil, preferences
         )
     }
 
@@ -102,8 +98,8 @@ internal class StatsViewModelTest {
     fun `screen opens on the tab used last`() {
         whenever(preferences.get(StringNonKey.StatsTab)).thenReturn(StatsTab.GLUCOSE.name)
         val viewModel = StatsViewModel(
-            tddCalculator, tirCalculator, dexcomTirCalculator, activityMonitor, persistenceLayer,
-            rh, uel, dateUtil, profileUtil, preferences, config
+            tddCalculator, tirCalculator, dexcomTirCalculator, persistenceLayer,
+            rh, uel, dateUtil, profileUtil, preferences
         )
         assertThat(viewModel.uiState.value.selectedTab).isEqualTo(StatsTab.GLUCOSE)
     }
@@ -120,8 +116,8 @@ internal class StatsViewModelTest {
         // Coroutines run here, so the 168 day calculation really starts once the tab is opened
         Dispatchers.setMain(UnconfinedTestDispatcher())
         val viewModel = StatsViewModel(
-            tddCalculator, tirCalculator, dexcomTirCalculator, activityMonitor, persistenceLayer,
-            rh, uel, dateUtil, profileUtil, preferences, config
+            tddCalculator, tirCalculator, dexcomTirCalculator, persistenceLayer,
+            rh, uel, dateUtil, profileUtil, preferences
         )
         verifyBlocking(tddCalculator, never()) { calculate(any<Long>(), any<Long>(), any<Boolean>()) }
 

@@ -1,49 +1,60 @@
 package app.aaps.ui.compose.overview.graphs
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.aaps.core.data.configuration.Constants
-import app.aaps.core.data.ui.MarkerTier
 import app.aaps.core.graph.vico.Square
 import app.aaps.core.interfaces.overview.graph.ActivityGraphData
 import app.aaps.core.interfaces.overview.graph.BasalGraphData
 import app.aaps.core.interfaces.overview.graph.BgDataPoint
+import app.aaps.core.interfaces.overview.graph.BgRange
 import app.aaps.core.interfaces.overview.graph.BgType
+import app.aaps.core.interfaces.overview.graph.BolusGraphPoint
+import app.aaps.core.interfaces.overview.graph.BolusType
+import app.aaps.core.interfaces.overview.graph.ChartSmbMarker
+import app.aaps.core.interfaces.overview.graph.ChartTbrSegment
 import app.aaps.core.interfaces.overview.graph.EpsGraphPoint
+import app.aaps.core.interfaces.overview.graph.GraphDataPoint
 import app.aaps.core.interfaces.overview.graph.SeriesType
 import app.aaps.core.interfaces.overview.graph.TargetLineData
 import app.aaps.core.interfaces.overview.graph.TreatmentGraphData
-import app.aaps.core.interfaces.utils.DecimalFormatter
-import app.aaps.core.ui.compose.AapsSpacing
+import app.aaps.core.interfaces.resources.formatTemplate
 import app.aaps.core.ui.compose.AapsTheme
 import app.aaps.core.ui.compose.LocalDateUtil
-import app.aaps.core.ui.compose.LocalDecimalFormatter
-import app.aaps.core.ui.compose.LocalProfileUtil
-import app.aaps.core.ui.compose.icons.IcBgCheck
 import app.aaps.core.ui.compose.icons.IcProfile
+import app.aaps.core.ui.compose.stringResource
+import app.aaps.ui.UiStrings
+import app.aaps.ui.compose.overview.LocalOverviewGlass
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
-import com.patrykandpatrick.vico.compose.cartesian.CartesianDrawingContext
 import com.patrykandpatrick.vico.compose.cartesian.VicoScrollState
 import com.patrykandpatrick.vico.compose.cartesian.VicoZoomState
 import com.patrykandpatrick.vico.compose.cartesian.axis.Axis
@@ -52,55 +63,36 @@ import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianLayerRangeProvider
 import com.patrykandpatrick.vico.compose.cartesian.data.lineModel
-import com.patrykandpatrick.vico.compose.cartesian.decoration.Decoration
-import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarkerController
+import com.patrykandpatrick.vico.compose.cartesian.data.lineSeries
+import com.patrykandpatrick.vico.compose.cartesian.decoration.HorizontalBox
 import com.patrykandpatrick.vico.compose.cartesian.layer.LineCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLineCartesianLayer
+import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarker
+import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarkerController
+import com.patrykandpatrick.vico.compose.cartesian.marker.DefaultCartesianMarker
+import com.patrykandpatrick.vico.compose.cartesian.marker.Interaction
+import com.patrykandpatrick.vico.compose.cartesian.marker.LineCartesianLayerMarkerTarget
+import com.patrykandpatrick.vico.compose.cartesian.marker.rememberDefaultCartesianMarker
 import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
 import com.patrykandpatrick.vico.compose.common.Fill
-import com.patrykandpatrick.vico.compose.common.Position
+import com.patrykandpatrick.vico.compose.common.Insets
 import com.patrykandpatrick.vico.compose.common.component.LineComponent
 import com.patrykandpatrick.vico.compose.common.component.ShapeComponent
 import com.patrykandpatrick.vico.compose.common.component.TextComponent
 import com.patrykandpatrick.vico.compose.common.component.rememberTextComponent
 import com.patrykandpatrick.vico.compose.common.data.ExtraStore
 import kotlin.concurrent.Volatile
-
-/**
- * Top of the basal on the BG graph, as a share of the low mark. Basal starts at BG 0, and the highest
- * basal in view reaches this share of the low mark, so it stays under the LOW band. The same
- * as in AAPS 3, where the axis also started at 0.
- */
-private const val BASAL_TOP_OF_LOW_MARK = 0.6
-
-/** The line from a meter value to the sensor curve at half the strength of its colour. */
-private const val METER_LINE_ALPHA = 0.5f
-
-/**
- * Width of the soft bands at the target, the LOW and the HIGH value. A value that means something is a
- * band, wide and faint like a highlighter stroke, and the grid is the only thin line. As thin lines they
- * all looked like the grid, and the graph read as one table of lines. Dashed, next to the dots of the
- * readings and the predictions, the LOW and HIGH lines read as more data.
- */
-private val BAND_WIDTH = 4.dp
-
-/** The target band: grey, with no core line, which would look like the grid again. */
-private const val TARGET_BAND_ALPHA = 0.2f
-
-/** The LOW and HIGH bands, in the colour of the readings beyond them. Their colour comes from the core, see [RANGE_CORE_ALPHA]. */
-private const val RANGE_BAND_ALPHA = 0.2f
-
-/**
- * The thin core line in the middle of the LOW and HIGH bands, like a pen line in a highlighter stroke. Faint
- * yellow turns olive and faint red turns brown on the dark background, so the clean colour and the exact
- * value come from this line, and the band only gives the form.
- */
-private const val RANGE_CORE_ALPHA = 0.6f
-
-/** Width of the core line of the LOW and HIGH bands, see [RANGE_CORE_ALPHA]. */
-private val RANGE_CORE_WIDTH = 0.5.dp
+import kotlin.math.abs
+import kotlinx.coroutines.delay
 
 /** Series identifiers */
+/** Basal on BG graph — deprecated, now shown as flipped overlay on IOB graph. Set to true to restore. */
+@Deprecated("Basal moved to IOB graph as flipped overlay")
+private const val showBasalOnBgGraph = false
+/** Series identifiers */
+
+/** The IOB line on the BG graph shows IOB times this factor: 2 U is drawn at 20 mg/dl. */
+private const val IOB_CHART_FACTOR = 10.0
 private const val SERIES_REGULAR = "regular"
 private const val SERIES_BUCKETED = "bucketed"
 private const val SERIES_PRED_IOB = "pred_iob"
@@ -108,35 +100,10 @@ private const val SERIES_PRED_COB = "pred_cob"
 private const val SERIES_PRED_ACOB = "pred_acob"
 private const val SERIES_PRED_UAM = "pred_uam"
 private const val SERIES_PRED_ZT = "pred_zt"
+private const val SERIES_DASHBOARD_SMB = "dashboard_smb"
 
-/** All prediction series identifiers, each with the type of prediction it draws */
-private val PREDICTION_SERIES = listOf(
-    SERIES_PRED_IOB to BgType.IOB_PREDICTION,
-    SERIES_PRED_COB to BgType.COB_PREDICTION,
-    SERIES_PRED_ACOB to BgType.A_COB_PREDICTION,
-    SERIES_PRED_UAM to BgType.UAM_PREDICTION,
-    SERIES_PRED_ZT to BgType.ZT_PREDICTION
-)
-
-/**
- * From the centre of a reading to the tip of the marker that points at it: the 6 dp dot's radius
- * and 1 dp of air, the same rule as the watch. Both halves of a meal keep this distance, so the
- * reading stays visible as the seam between them. The gap is drawn into the marker shapes, see
- * [createMarkerLine], not added to the marker's y: a dp is steady, a share of the axis is not.
- */
-private val MARKER_TIP_GAP = 4.dp
-
-/** Height of a marker that has no reading near it, as a share of the Y axis above its floor. */
-private const val MARKER_FALLBACK_FRACTION = 0.04
-
-/** Size of the icon drawn at a measured glucose value (calibration, BG check). */
-private val MARKER_SIZE_CALIBRATION = 14.dp
-
-/**
- * Y data for an empty marker slot. Far below any axis floor, so Vico clips it away — the treatment
- * block always emits every series, so the line list never has to be matched to the data.
- */
-private val MARKER_EMPTY_Y = listOf(-10_000.0, -10_000.0)
+/** All prediction series identifiers */
+private val PREDICTION_SERIES = listOf(SERIES_PRED_IOB, SERIES_PRED_COB, SERIES_PRED_ACOB, SERIES_PRED_UAM, SERIES_PRED_ZT)
 
 /**
  * CartesianChartModelProducer.update() skips notifying receivers (and thus skips recomputing axis
@@ -146,13 +113,6 @@ private val MARKER_EMPTY_Y = listOf(-10_000.0, -10_000.0)
  * transaction instead of silently dropping it. Same mechanism as SecondaryGraphCompose.kt.
  */
 private val BG_VISIBLE_RANGE_KEY = ExtraStore.Key<Pair<Long?, Long?>>()
-
-/**
- * The treatment markers of a model, for [TreatmentLabels]. Carried in the model, so the decoration
- * always draws what belongs to the model that is on screen, never a newer one that Vico has not
- * applied yet.
- */
-private val TREATMENT_MARKERS_KEY = ExtraStore.Key<TreatmentMarkers>()
 
 /**
  * A [CartesianLayerRangeProvider] backed by plain mutable fields instead of an immutable value
@@ -168,7 +128,8 @@ private val TREATMENT_MARKERS_KEY = ExtraStore.Key<TreatmentMarkers>()
 private class MutableYRangeProvider(
     @Volatile var maxX: Double,
     @Volatile var minY: Double,
-    @Volatile var maxY: Double
+    @Volatile var maxY: Double,
+    @Volatile var yStep: Double = 0.0
 ) : CartesianLayerRangeProvider {
     override fun getMinX(minX: Double, maxX: Double, extraStore: ExtraStore) = 0.0
     override fun getMaxX(minX: Double, maxX: Double, extraStore: ExtraStore) = this.maxX
@@ -179,17 +140,14 @@ private class MutableYRangeProvider(
 /**
  * BG Graph using Vico — dual-layer chart.
  *
- * Layer 0 (start axis): Basal — actual delivered (solid step + area fill) + profile (dashed step).
- *   First, so a low reading is drawn over the basal and not under its fill.
- * Layer 1 (start axis): the soft bands at the target, LOW and HIGH. A layer, so the grid passes behind
- *   them, and before BG, so the readings stay on top.
- * Layer 2 (start axis): BG readings — regular (outlined circles) + bucketed (filled, range-colored)
- * Layer 5 (start axis): treatment markers — a manual bolus above the reading pointing down at it,
- * carbs below it pointing up, and a measured value (calibration, BG check) sits on its own value. See
- * [treatmentMarkers] for the placement rules.
+ * Layer 0 (start axis): BG readings — subtle neutral dots plus a continuous curve coloured by range
+ * Layer 1 (end axis, hidden): Basal — profile (dashed step) + actual delivered (solid step + area fill)
  *
- * The BG axis starts at 0. Basal is drawn in BG units from 0, and the highest basal of the visible
- * window ([basalWindowMax]) reaches [BASAL_TOP_OF_LOW_MARK] of the low mark.
+ * **BG start-axis Y** follows legacy [app.aaps.core.graph.data.GlucoseValueDataPoint] / GraphView:
+ * display units from General → Units (mg/dL or mmol/L). Cache [BgDataPoint.value] stays mg/dL; conversion
+ * happens when building Vico series so ticks and data share one coordinate space.
+ *
+ * Basal Y-axis is scaled so maxBasal occupies [BASAL_HEIGHT_FRACTION] of the chart height (maxY = maxBasal / BASAL_HEIGHT_FRACTION).
  *
  * The insulin activity overlay has no axis of its own: it is mapped into the BG axis' units with
  * zero at the low mark (see [activityOverlayScale]), and never changes the BG scale.
@@ -197,6 +155,8 @@ private class MutableYRangeProvider(
  * Scroll/Zoom:
  * - Accepts external scroll/zoom states for synchronization with secondary graphs
  * - This is the primary interactive graph - user controls scroll/zoom here
+ *
+ * Tap on SMB triangle to show bolus details dialog.
  */
 @Composable
 fun BgGraphCompose(
@@ -206,7 +166,42 @@ fun BgGraphCompose(
     zoomState: VicoZoomState,
     derivedTimeRange: Pair<Long, Long>?,
     nowTimestamp: Long,
+    /** Only this window counts for the Y range and the chart extras. Null = the whole range. */
     visibleTimeRange: Pair<Long, Long>? = null,
+    useMaterial3DashboardStyle: Boolean = false,
+    /** Dashboard-only SMB markers as a Vico line series (triangles), empty on overview. */
+    dashboardSmbMarkers: List<ChartSmbMarker> = emptyList(),
+    dashboardTbrSegments: List<ChartTbrSegment> = emptyList(),
+    dashboardTbrMarkerEpochMs: List<Long> = emptyList(),
+    /**
+     * When true, the BG start axis uses a fixed **0 … max** vertical range so decorations (TBR) align with the
+     * glycémie = 0 grid line (dashboard). Overview keeps the default auto Y range when false.
+     */
+    lockStartAxisYFromZero: Boolean = false,
+    /**
+     * Fallback TBR vertical layout when [lockStartAxisYFromZero] is false: distance from layer bottom (pixels).
+     */
+    dashboardTbrLegacyBottomReservePx: Float = 0f,
+    /**
+     * Dashboard: SMB/TBR, « now » line and BG point outlines use a **muted** palette (no alarm red for SMB)
+     * and lighter weights to keep therapy cues readable without a punitive feel.
+     */
+    dashboardSoftTherapyVisuals: Boolean = false,
+    /**
+     * Dashboard AIMI scenario projection: show only floor (IOB) + best (UAM) with high-contrast styling,
+     * risk envelope band, and terminal marker. PKPD reference curves (COB/ZT/aCOB) are hidden.
+     */
+    dashboardScenarioProjectionVisuals: Boolean = false,
+    /**
+     * When true with [SeriesType.ACTIVITY] in [bgOverlays], activity is drawn in [DashboardActivityStripChart]
+     * below this chart (own Y scale) instead of being scaled into mg/dL space.
+     */
+    dashboardSplitActivityToStrip: Boolean = false,
+    /**
+     * Dashboard-only: called when the user taps an SMB triangle on this chart.
+     * Uses Vico marker hit-testing (scroll/zoom aware). Overview leaves this null.
+     */
+    onDashboardSmbMarkerTap: @Composable ((ChartSmbMarker) -> Unit)? = null,
     /** Press and hold to see the values at a reading. Null turns it off. */
     inspect: GraphInspectState? = null,
     modifier: Modifier = Modifier
@@ -218,16 +213,42 @@ fun BgGraphCompose(
     val showPredictions = SeriesType.PREDICTIONS in bgOverlays
     val rawPredictions by viewModel.predictionsFlow.collectAsStateWithLifecycle()
     val predictions = if (showPredictions) rawPredictions else emptyList()
-    val profileUtil = LocalProfileUtil.current
-    val predictionHeadroom = remember(profileUtil.units) { profileUtil.fromMgdlToUnits(PREDICTION_AXIS_HEADROOM_MGDL) }
-    val basalData by viewModel.basalGraphFlow.collectAsStateWithLifecycle()
+    val rawBasalData by viewModel.basalGraphFlow.collectAsStateWithLifecycle()
     val targetData by viewModel.targetLineFlow.collectAsStateWithLifecycle()
-    val treatmentData by viewModel.treatmentGraphFlow.collectAsStateWithLifecycle()
-
+    val showBasal = SeriesType.BASAL in bgOverlays
+    val basalData = if (showBasal) rawBasalData else BasalGraphData(emptyList(), emptyList(), 0.0)
     val epsPoints by viewModel.epsGraphFlow.collectAsStateWithLifecycle()
-    val showActivity = SeriesType.ACTIVITY in bgOverlays
+    val showActivityOnMainChart = SeriesType.ACTIVITY in bgOverlays && !dashboardSplitActivityToStrip
     val activityData by viewModel.activityGraphFlow.collectAsStateWithLifecycle()
+    val showIob = SeriesType.IOB in bgOverlays
+    val rawIobData by viewModel.iobGraphFlow.collectAsStateWithLifecycle()
+    val iobData = if (showIob) rawIobData.iob else emptyList()
+    val showBolus = SeriesType.BOLUS in bgOverlays
+    val treatmentData by viewModel.treatmentGraphFlow.collectAsStateWithLifecycle()
+    val smbColor = AapsTheme.elementColors.smbMarker
     val chartConfig by viewModel.chartConfigFlow.collectAsStateWithLifecycle()
+    val generalUnits by viewModel.generalUnits.collectAsStateWithLifecycle()
+    val vicoChartLook by viewModel.vicoChartLookFlow.collectAsStateWithLifecycle()
+    val glass = LocalOverviewGlass.current
+    val chartStyle = AapsTheme.chartStyle
+    // Glass draws the chart over a translucent gradient. The classic guideline color is too faint
+    // there, so use the stronger outline color to keep the grid visible.
+    val guidelineColor =
+        if (glass.enabled) MaterialTheme.colorScheme.outline.copy(alpha = chartStyle.glassGridAlpha)
+        else MaterialTheme.colorScheme.outlineVariant.copy(alpha = chartStyle.gridAlpha)
+    val axisLabelColor = MaterialTheme.colorScheme.onSurface.copy(alpha = chartStyle.axisLabelAlpha)
+
+    // Y-axis matches legacy GraphView: display units (mg/dL or mmol/L per General → Units).
+    // [BgDataPoint.value] / target line / DB remain mg/dL; convert at Vico series build.
+    val startAxisMaxY = remember(bgReadings, bucketedData, predictions, chartConfig, targetData, generalUnits) {
+        val bgDisplay = (bgReadings + bucketedData).map { viewModel.glucoseMgdlToChartY(it.value) }
+        val fromBg = if (bgDisplay.isNotEmpty()) bgDisplay.max() else chartConfig.highMark
+        val predMax = predictions.maxOfOrNull { viewModel.glucoseMgdlToChartY(it.value) }
+        val targetMax =
+            targetData.targets.maxOfOrNull { viewModel.glucoseMgdlToChartY(it.value) }
+                ?: Double.NEGATIVE_INFINITY
+        maxOf(fromBg, predMax ?: fromBg, chartConfig.highMark, targetMax)
+    }
 
     // Use derived time range or fall back to default (last GRAPH_TIME_RANGE_HOURS hours)
     val (minTimestamp, maxTimestamp) = derivedTimeRange ?: run {
@@ -239,70 +260,374 @@ fun BgGraphCompose(
     // Single model producer shared by all layers
     val modelProducer = remember { CartesianChartModelProducer() }
 
-    // Colors from theme (stable - won't change)
-    val regularColor = AapsTheme.generalColors.originalBgValue
-    val lowColor = AapsTheme.generalColors.graphBgLow
-    val inRangeColor = AapsTheme.generalColors.graphBgInRange
-    val highColor = AapsTheme.generalColors.graphBgHigh
-    // Neutral, so it does not read as a second range next to the LOW and HIGH bands
-    val targetLineColor = MaterialTheme.colorScheme.onSurfaceVariant
-    val activityColor = AapsTheme.elementColors.activity
-    val insulinColor = AapsTheme.elementColors.insulin
-    // Basal and SMBs are insulin too: the same colour as a bolus. Both are weaker: the basal line runs the
-    // whole width of the graph, and the SMBs come every few minutes, so at full colour they would compete
-    // with the curve and the bolus. Together they read as one quiet strip of what the loop did.
-    val basalColor = insulinColor.copy(alpha = SECOND_TIER_ALPHA)
-    val smbColor = insulinColor.copy(alpha = SECOND_TIER_ALPHA)
-    val carbsColor = AapsTheme.elementColors.carbs
-    val bgCheckColor = AapsTheme.elementColors.bgCheck
+    // Series registry - tracks current data for each series
+    val seriesRegistry = remember { mutableStateMapOf<String, List<BgDataPoint>>() }
 
-    // Prediction colors
+    // Colors from theme + optional Vico tint preference (discrete BG dots only)
+    val scheme = MaterialTheme.colorScheme
+    val regularColorBase = if (useMaterial3DashboardStyle) {
+        scheme.primary
+    } else {
+        AapsTheme.generalColors.originalBgValue
+    }
+    val regularColor = remember(vicoChartLook.bgReadingTintKey, regularColorBase, scheme) {
+        bgReadingTintColor(vicoChartLook.bgReadingTintKey, regularColorBase, scheme)
+    }
+    val lowColor = AapsTheme.generalColors.bgLow
+    val inRangeColor = AapsTheme.generalColors.bgInRange
+    val highColor = AapsTheme.generalColors.bgHigh
+    val basalColor = AapsTheme.elementColors.tempBasal
+    val targetLineColor = AapsTheme.elementColors.tempTarget
+    val activityColor = AapsTheme.elementColors.activity
+
+    // Predictions: keep AAPS palette (overview parity). Dashboard only overrides BG dot stroke above.
     val iobPredColor = AapsTheme.generalColors.iobPrediction
     val cobPredColor = AapsTheme.generalColors.cobPrediction
     val aCobPredColor = AapsTheme.generalColors.aCobPrediction
     val uamPredColor = AapsTheme.generalColors.uamPrediction
     val ztPredColor = AapsTheme.generalColors.ztPrediction
 
+    // Shared fade window for prediction lines: full alpha at the first prediction point,
+    // lowest alpha at the last. All series use the same window so they fade together.
+    val predictionFadeWindow = remember(predictions, minTimestamp) {
+        if (predictions.isEmpty()) {
+            null
+        } else {
+            val xs = predictions.map { timestampToX(it.timestamp, minTimestamp) }
+            xs.min() to xs.max()
+        }
+    }
+
     // Calculate x-axis range (must match COB graph for alignment)
     val maxX = remember(minTimestamp, maxTimestamp) {
         timestampToX(maxTimestamp, minTimestamp)
     }
 
-    // Stable range-provider instance for the start (BG) axis — created once, mutated in place by
-    // submitBgModel rather than recreated (see MutableYRangeProvider).
-    val startAxisRangeProvider = remember {
-        val initialScale = niceScale(0.0, chartConfig.highMark)
-        MutableYRangeProvider(maxX = maxX, minY = initialScale.min, maxY = initialScale.max)
+    // // Stable range-provider instance for the start (BG) axis — created once, mutated in place by
+    // // the LaunchedEffect below rather than recreated (see MutableYRangeProvider).
+    // val startAxisRangeProvider = remember {
+    //     val initialScale = niceScale(chartConfig.lowMark, chartConfig.highMark)
+    //     MutableYRangeProvider(maxX = maxX, minY = initialScale.min, maxY = initialScale.max, yStep = initialScale.step)
+    // }
+
+    // Track which BG-layer lines to emit (area fill, band runs, dots, SMB, predictions)
+    val bgLinePlanState = remember { mutableStateOf(BgLinePlan()) }
+
+    // Stable time range - only changes when timestamps change by more than 1 minute
+    val stableTimeRange = remember(minTimestamp / 60000, maxTimestamp / 60000) {
+        minTimestamp to maxTimestamp
     }
 
-    // Track which series are currently included (for matching LineProvider)
-    val activeSeriesState = remember { mutableStateOf(listOf<String>()) }
+    // =========================================================================
+    // SMB tap detection state
+    // =========================================================================
+    var selectedSmb by remember { mutableStateOf<BolusGraphPoint?>(null) }
 
-    // One transaction after the other, and none is cancelled half-way. When the input changes during a
-    // transaction, the newest input waits for it, and the inputs in between are skipped. An effect keyed
-    // on the input cancelled the running transaction instead, and every scroll or zoom of BG changes the
-    // input. When that came just after Vico had stopped the animation of the transaction before, the
-    // lines stayed where the animation stopped, part-way between the old and the new scale, while the
-    // labels showed the new scale. If the next input was equal to the last finished one, Vico skipped
-    // it as a repeat, and the lines stayed like that. Same as in SecondaryGraphCompose.
-    val modelInput = BgModelInput(
-        bgReadings, bucketedData, predictions, basalData, targetData, epsPoints, activityData, showActivity, chartConfig,
-        minTimestamp, maxX, visibleTimeRange, treatmentData, predictionHeadroom
-    )
-    val latestModelInput by rememberUpdatedState(modelInput)
-    LaunchedEffect(modelProducer) {
-        snapshotFlow { latestModelInput }.collect { input ->
-            submitBgModel(modelProducer, startAxisRangeProvider, activeSeriesState, input)
+    suspend fun rebuildChart(
+        currentBasalData: BasalGraphData,
+        currentTargetData: TargetLineData,
+        currentEpsPoints: List<EpsGraphPoint>,
+        currentActivityData: ActivityGraphData,
+        currentActivityScale: ActivityOverlayScale,
+        currentIobData: List<GraphDataPoint>,
+        currentMinBgY: Double,
+        currentMaxBgY: Double,
+        currentTreatmentData: TreatmentGraphData,
+        showBolusMarkers: Boolean,
+        currentLowMark: Double,
+        currentHighMark: Double
+    ) {
+        val regularPoints = seriesRegistry[SERIES_REGULAR] ?: emptyList()
+        val bucketedPoints = seriesRegistry[SERIES_BUCKETED] ?: emptyList()
+        val smbPoints = seriesRegistry[SERIES_DASHBOARD_SMB] ?: emptyList()
+
+        // Note: do NOT early-return when there are no BG points. With a clean DB the chart must
+        // still build its frame (axes, now-line, in-range belt) via the normalizer + dummy layers,
+        // matching the COB graph. The per-layer logic below already handles empty series.
+
+        modelProducer.runTransaction {
+            // Block 1 → BG layer (layer 0, start axis)
+            lineModel {
+                var hasAreaFill = false
+                val bandRuns = mutableListOf<BgBand>()
+                var hasRegularDots = false
+                var hasBucketedDots = false
+                var hasSmb = false
+                val predictionIds = mutableListOf<String>()
+
+                fun toSortedPoints(source: List<BgDataPoint>): List<Pair<Double, Double>> =
+                    source
+                        .map { timestampToX(it.timestamp, minTimestamp) to viewModel.glucoseMgdlToChartY(it.value) }
+                        .sortedBy { it.first }
+
+                // Continuous BG curve: bucketed (smoothed) when present, else raw readings.
+                val lineSource = toSortedPoints(
+                    if (bucketedPoints.isNotEmpty()) bucketedPoints else regularPoints
+                )
+                val veryHighY = viewModel.glucoseMgdlToChartY(VERY_HIGH_BG_MGDL)
+
+                if (lineSource.size >= 2) {
+                    // Soft area under the whole curve (not split by band).
+                    series(x = lineSource.map { it.first }, y = lineSource.map { it.second })
+                    hasAreaFill = true
+
+                    // Coloured curve, one series per band run so the colour changes at the thresholds.
+                    for (run in splitBgLineByBand(lineSource, currentLowMark, currentHighMark, veryHighY)) {
+                        series(x = run.points.map { it.first }, y = run.points.map { it.second })
+                        bandRuns.add(run.band)
+                    }
+                }
+
+                if (regularPoints.isNotEmpty()) {
+                    val dataPoints = toSortedPoints(regularPoints)
+                    series(x = dataPoints.map { it.first }, y = dataPoints.map { it.second })
+                    hasRegularDots = true
+                }
+
+                if (bucketedPoints.isNotEmpty()) {
+                    val dataPoints = toSortedPoints(bucketedPoints)
+                    series(x = dataPoints.map { it.first }, y = dataPoints.map { it.second })
+                    hasBucketedDots = true
+                }
+
+                if (smbPoints.isNotEmpty()) {
+                    val dataPoints = toSortedPoints(smbPoints)
+                    series(x = dataPoints.map { it.first }, y = dataPoints.map { it.second })
+                    hasSmb = true
+                }
+
+                // Prediction series - each type as a separate line
+                for (predSeries in PREDICTION_SERIES) {
+                    val predPoints = seriesRegistry[predSeries]
+                    if (predPoints != null && predPoints.isNotEmpty()) {
+                        val dataPoints = toSortedPoints(predPoints)
+                        series(x = dataPoints.map { it.first }, y = dataPoints.map { it.second })
+                        predictionIds.add(predSeries)
+                    }
+                }
+
+                // Normalizer series
+                series(x = normalizerX(maxX), y = NORMALIZER_Y)
+
+                bgLinePlanState.value = BgLinePlan(
+                    hasAreaFill = hasAreaFill,
+                    bandRuns = bandRuns.toList(),
+                    hasRegularDots = hasRegularDots,
+                    hasBucketedDots = hasBucketedDots,
+                    hasSmb = hasSmb,
+                    predictionIds = predictionIds.toList(),
+                )
+            }
+
+            // Block 2 → Basal layer (layer 1, end axis)
+            lineModel {
+                if (currentBasalData.profileBasal.size >= 2) {
+                    val pts = currentBasalData.profileBasal
+                        .map { timestampToX(it.timestamp, minTimestamp) to it.value }
+                        .sortedBy { it.first }
+                    series(x = pts.map { it.first }, y = pts.map { it.second })
+                } else {
+                    // Dummy series - invisible at y=0
+                    series(x = listOf(0.0, 1.0), y = listOf(0.0, 0.0))
+                }
+
+                if (currentBasalData.actualBasal.size >= 2) {
+                    val pts = currentBasalData.actualBasal
+                        .map { timestampToX(it.timestamp, minTimestamp) to it.value }
+                        .sortedBy { it.first }
+                    series(x = pts.map { it.first }, y = pts.map { it.second })
+                } else {
+                    // Dummy series - invisible at y=0
+                    series(x = listOf(0.0, 1.0), y = listOf(0.0, 0.0))
+                }
+            }
+
+            // Block 3 → Target line layer (layer 2, start axis)
+            // Only the live target value line. The low/high range is a soft band decoration.
+            lineModel {
+                if (currentTargetData.targets.size >= 2) {
+                    val pts = currentTargetData.targets
+                        .map { timestampToX(it.timestamp, minTimestamp) to viewModel.glucoseMgdlToChartY(it.value) }
+                        .sortedBy { it.first }
+                    series(x = pts.map { it.first }, y = pts.map { it.second })
+                } else {
+                    series(x = listOf(0.0, 1.0), y = listOf(0.0, 0.0))
+                }
+            }
+
+            // Block 4 → EPS layer (layer 3, start axis — Y based on profile %, scaled into BG coordinate space)
+            // Same principle as legacy (originalPercentage/100 * baseline); baseline = 75% of the BG axis
+            // height. Anchored at currentMinBgY (not 0) — since the axis floor is no longer fixed at 0,
+            // a 0%-profile point must sit at the axis' actual bottom, not fall below it and disappear.
+            lineModel {
+                if (currentEpsPoints.isNotEmpty()) {
+                    val epsBaseline = (currentMaxBgY - currentMinBgY) * 0.75
+                    val pts = currentEpsPoints
+                        .map { eps -> timestampToX(eps.timestamp, minTimestamp) to (currentMinBgY + eps.originalPercentage / 100.0 * epsBaseline) }
+                        .sortedBy { it.first }
+                    series(x = pts.map { it.first }, y = pts.map { it.second })
+                } else {
+                    // Dummy series - invisible at y=0
+                    series(x = listOf(0.0, 1.0), y = listOf(0.0, 0.0))
+                }
+            }
+
+            // Block 5 → Activity layer (layer 4, start axis — Y-values mapped into BG coordinate space)
+            // Zero activity is drawn at the low mark, the bottom edge of the green in-range belt:
+            // a natural horizontal reference, with the room between it and the BG axis floor left
+            // for the rare negative excursion. Scale comes from the visible window only — see
+            // activityOverlayScale and the LaunchedEffect below.
+            // The IOB line shares this layer as its third series (history, prediction, IOB).
+            lineModel {
+                if (!showActivityOnMainChart || currentActivityScale.scale <= 0.0 || currentActivityData.activity.size < 2) {
+                    // Activity disabled or no data — emit dummy series (history + prediction)
+                    series(x = listOf(0.0, 1.0), y = listOf(0.0, 0.0))
+                    series(x = listOf(0.0, 1.0), y = listOf(0.0, 0.0))
+                } else {
+                    val pts = currentActivityData.activity
+                        .map { timestampToX(it.timestamp, minTimestamp) to currentActivityScale.map(it.value) }
+                        .sortedBy { it.first }
+                    series(x = pts.map { it.first }, y = pts.map { it.second })
+
+                    if (currentActivityData.activityPrediction.size >= 2) {
+                        val predPts = currentActivityData.activityPrediction
+                            .map { timestampToX(it.timestamp, minTimestamp) to currentActivityScale.map(it.value) }
+                            .sortedBy { it.first }
+                        series(x = predPts.map { it.first }, y = predPts.map { it.second })
+                    } else {
+                        series(x = listOf(0.0, 1.0), y = listOf(0.0, 0.0))
+                    }
+                }
+
+                // IOB × 10 (2 U is drawn at 20 mg/dl). Capped at the top of the BG axis so a high IOB
+                // never stretches the BG scale.
+                val iobPts = currentIobData
+                    .map { timestampToX(it.timestamp, minTimestamp) to minOf(viewModel.glucoseMgdlToChartY(it.value * IOB_CHART_FACTOR), currentMaxBgY) }
+                    .sortedBy { it.first }
+                if (iobPts.size >= 2) {
+                    series(x = iobPts.map { it.first }, y = iobPts.map { it.second })
+                } else {
+                    series(x = listOf(0.0, 1.0), y = listOf(0.0, 0.0))
+                }
+            }
+
+            // Block 6 → SMB markers (layer 5, start axis — fixed at bottom of BG chart)
+            lineSeries {
+                val smbX = if (showBolusMarkers) {
+                    currentTreatmentData.boluses
+                        .filter { it.isValid && it.bolusType == BolusType.SMB }
+                        .map { timestampToX(it.timestamp, minTimestamp) }
+                        .filter { it in 0.0..maxX }
+                } else emptyList()
+                if (smbX.isNotEmpty()) {
+                    series(x = smbX, y = List(smbX.size) { currentLowMark })
+                } else {
+                    series(x = listOf(0.0, 1.0), y = listOf(0.0, 0.0))
+                }
+            }
+
+            // Force a visible-range change to count as a new transaction even when the series data
+            // is identical (scroll/zoom resubmits the same partials) — see BG_VISIBLE_RANGE_KEY.
+            extras { it[BG_VISIBLE_RANGE_KEY] = visibleTimeRange?.first to visibleTimeRange?.second }
         }
     }
 
-    // Build lookup map for BUCKETED points: x-value -> BgDataPoint (for PointProvider)
-    val bucketedLookup = remember(bucketedData, minTimestamp) {
-        bucketedData.associateBy { timestampToX(it.timestamp, minTimestamp) }
+    // Split predictions by type into registry
+    val predictionsByType = remember(predictions, dashboardScenarioProjectionVisuals) {
+        if (dashboardScenarioProjectionVisuals) {
+            mapOf(
+                SERIES_PRED_IOB to predictions.filter { it.type == BgType.IOB_PREDICTION },
+                SERIES_PRED_COB to emptyList(),
+                SERIES_PRED_ACOB to emptyList(),
+                SERIES_PRED_UAM to predictions.filter { it.type == BgType.UAM_PREDICTION },
+                SERIES_PRED_ZT to emptyList(),
+            )
+        } else {
+            mapOf(
+                SERIES_PRED_IOB to predictions.filter { it.type == BgType.IOB_PREDICTION },
+                SERIES_PRED_COB to predictions.filter { it.type == BgType.COB_PREDICTION },
+                SERIES_PRED_ACOB to predictions.filter { it.type == BgType.A_COB_PREDICTION },
+                SERIES_PRED_UAM to predictions.filter { it.type == BgType.UAM_PREDICTION },
+                SERIES_PRED_ZT to predictions.filter { it.type == BgType.ZT_PREDICTION },
+            )
+        }
     }
 
-    val bucketedPointProvider = remember(bucketedLookup, lowColor, inRangeColor, highColor) {
-        BucketedPointProvider(bucketedLookup, lowColor, inRangeColor, highColor)
+    // Single LaunchedEffect for all data - ensures atomic updates
+    LaunchedEffect(
+        bgReadings,
+        bucketedData,
+        predictionsByType,
+        basalData,
+        targetData,
+        epsPoints,
+        activityData,
+        showActivityOnMainChart,
+        iobData,
+        chartConfig,
+        generalUnits,
+        stableTimeRange,
+        dashboardSmbMarkers,
+        dashboardSplitActivityToStrip,
+        dashboardScenarioProjectionVisuals,
+        visibleTimeRange,
+    ) {
+        seriesRegistry[SERIES_REGULAR] = bgReadings
+        seriesRegistry[SERIES_BUCKETED] = bucketedData
+        for ((key, points) in predictionsByType) {
+            seriesRegistry[key] = points
+        }
+        // maxBgY/minBgY clamped against highMark/lowMark. Only the visible window counts when one
+        // is given, so a zoomed-in high reading does not flatten the rest of the chart (#5245).
+        // Predictions count too: a window with only future prediction data must not fall back to
+        // the full history's max.
+        fun inWindow(timestamp: Long) = visibleTimeRange == null || timestamp in visibleTimeRange.first..visibleTimeRange.second
+        val allBgAndPredictionValues = (bgReadings + bucketedData + predictions).map { it.value }
+        val windowedValues = (bgReadings + bucketedData + predictions).filter { inWindow(it.timestamp) }.map { it.value }
+        val valuesForScale = windowedValues.ifEmpty { allBgAndPredictionValues }
+        val maxBgY = if (valuesForScale.isNotEmpty()) maxOf(valuesForScale.max(), chartConfig.highMark) else chartConfig.highMark
+        val minBgY = if (valuesForScale.isNotEmpty()) minOf(valuesForScale.min(), chartConfig.lowMark) else chartConfig.lowMark
+
+        val sortedBgAsc = bgReadings.sortedBy { it.timestamp }
+        val fallbackSmbY = viewModel.glucoseDisplayYToMgdl(
+            (chartConfig.lowMark + chartConfig.highMark) / 2.0,
+        )
+        seriesRegistry[SERIES_DASHBOARD_SMB] =
+            if (dashboardSplitActivityToStrip) {
+                emptyList()
+            } else {
+                dashboardSmbMarkers.map { m ->
+                    val y = interpolateBgForDashboardMarker(
+                        epochMs = m.timestampEpochMs,
+                        sortedAsc = sortedBgAsc,
+                        fallbackY = fallbackSmbY,
+                    )
+                    BgDataPoint(
+                        timestamp = m.timestampEpochMs,
+                        value = y,
+                        range = BgRange.IN_RANGE,
+                        type = BgType.REGULAR,
+                    )
+                }
+            }
+
+        // Activity overlay: zero anchored on the low mark (bottom edge of the green in-range belt),
+        // scaled from the visible window like every other curve. The BG axis above is never changed
+        // to fit it — the activity is fitted into the room the BG axis already leaves on each side
+        // of the low mark. Prediction points count too, same reason as for the BG values above.
+        val windowedActivity = (activityData.activity + activityData.activityPrediction)
+            .filter { inWindow(it.timestamp) }
+            .map { it.value }
+            .ifEmpty { (activityData.activity + activityData.activityPrediction).map { it.value } }
+        val activityScale = activityOverlayScale(
+            activityMin = windowedActivity.minOrNull() ?: 0.0,
+            activityMax = windowedActivity.maxOrNull() ?: 0.0,
+            zeroLevel = chartConfig.lowMark,
+            roomAbove = maxBgY - chartConfig.lowMark,
+            roomBelow = chartConfig.lowMark - minBgY
+        )
+
+        rebuildChart(basalData, targetData, epsPoints, activityData, activityScale, iobData, minBgY, maxBgY, treatmentData, showBolus, chartConfig.lowMark, chartConfig.highMark)
     }
 
     // Time formatter and axis configuration
@@ -310,61 +635,175 @@ fun BgGraphCompose(
     val bottomAxisItemPlacer = rememberBottomAxisItemPlacer(minTimestamp)
 
     // =========================================================================
-    // BG layer lines (layer 2)
+    // BG layer lines (layer 0)
     // =========================================================================
+    val regularColorChart = if (dashboardSoftTherapyVisuals) regularColor.copy(alpha = 0.88f) else regularColor
+    val customTintDots = vicoChartLook.bgReadingTintKey != VicoChartAppearance.TINT_THEME
+    val regularDotFillAlpha = if (customTintDots) {
+        if (dashboardSoftTherapyVisuals) 0.38f else chartStyle.bgPointFillAlpha
+    } else {
+        chartStyle.bgPointFillAlpha
+    }
 
-    val regularLine = remember(regularColor) {
+    // Subtle neutral dots. Range colouring lives on the continuous line only.
+    val regularLine = remember(
+        regularColorChart,
+        chartStyle.bgPointStrokeAlpha,
+        regularDotFillAlpha,
+        chartStyle.bgPointSize,
+    ) {
         LineCartesianLayer.Line(
             fill = LineCartesianLayer.LineFill.single(Fill(Color.Transparent)),
             areaFill = null,
             pointProvider = LineCartesianLayer.PointProvider.single(
                 LineCartesianLayer.Point(
                     component = ShapeComponent(
-                        fill = Fill(Color.Transparent),
+                        fill = Fill(regularColorChart.copy(alpha = regularDotFillAlpha)),
                         shape = CircleShape,
-                        // Small and faint: detail for a closer look, not noise around the curve
-                        strokeFill = Fill(regularColor.copy(alpha = 0.2f)),
+                        strokeFill = Fill(regularColorChart.copy(alpha = chartStyle.bgPointStrokeAlpha)),
                         strokeThickness = 1.dp
                     ),
-                    size = 3.dp
+                    size = chartStyle.bgPointSize
                 )
             )
         )
     }
 
-    val bucketedLine = remember(bucketedPointProvider) {
+    // Continuous BG curve: one coloured run per band, plus a soft fading area under the whole line.
+    // Low and very high share the red band colour ("tief = rot", "sehr hoch = rot").
+    val bgAreaFillLine = remember(inRangeColor, chartStyle.bgLineFillTopAlpha, chartStyle.bgLineFillBottomAlpha) {
+        createBgAreaFillLine(
+            wash = inRangeColor,
+            topAlpha = chartStyle.bgLineFillTopAlpha,
+            bottomAlpha = chartStyle.bgLineFillBottomAlpha,
+        )
+    }
+    val bgBandLineLow = remember(lowColor, chartStyle.bgLineStrokeWidth) {
+        createBgBandLine(lowColor, chartStyle.bgLineStrokeWidth)
+    }
+    val bgBandLineTarget = remember(inRangeColor, chartStyle.bgLineStrokeWidth) {
+        createBgBandLine(inRangeColor, chartStyle.bgLineStrokeWidth)
+    }
+    val bgBandLineHigh = remember(highColor, chartStyle.bgLineStrokeWidth) {
+        createBgBandLine(highColor, chartStyle.bgLineStrokeWidth)
+    }
+    fun bgBandLineFor(band: BgBand): LineCartesianLayer.Line = when (band) {
+        BgBand.LOW       -> bgBandLineLow
+        BgBand.TARGET    -> bgBandLineTarget
+        BgBand.HIGH      -> bgBandLineHigh
+        BgBand.VERY_HIGH -> bgBandLineLow
+    }
+
+    val smbFillResolved = if (dashboardSoftTherapyVisuals) {
+        scheme.secondaryContainer.copy(alpha = 0.52f)
+    } else {
+        scheme.error.copy(alpha = 0.42f)
+    }
+    val smbStrokeResolved = if (dashboardSoftTherapyVisuals) {
+        scheme.outline.copy(alpha = 0.48f)
+    } else {
+        scheme.error.copy(alpha = 0.88f)
+    }
+    val smbStrokeThickness = if (dashboardSoftTherapyVisuals) 1.dp else 2.dp
+    // Hit target only: the visible triangles are drawn by [SmbMarkersDecoration] over the layers.
+    val smbDashboardLine = remember {
         LineCartesianLayer.Line(
             fill = LineCartesianLayer.LineFill.single(Fill(Color.Transparent)),
             areaFill = null,
-            pointProvider = bucketedPointProvider
+            pointProvider = LineCartesianLayer.PointProvider.single(
+                LineCartesianLayer.Point(
+                    component = ShapeComponent(fill = Fill(Color.Transparent), shape = TriangleShape),
+                    size = 0.dp
+                )
+            )
         )
     }
-
     val normalizerLine = remember { createNormalizerLine() }
 
-    // Prediction lines - transparent connecting line with small filled circle points
-    val iobPredLine = remember(iobPredColor) { createPredictionLine(iobPredColor) }
-    val cobPredLine = remember(cobPredColor) { createPredictionLine(cobPredColor) }
-    val aCobPredLine = remember(aCobPredColor) { createPredictionLine(aCobPredColor) }
-    val uamPredLine = remember(uamPredColor) { createPredictionLine(uamPredColor) }
-    val ztPredLine = remember(ztPredColor) { createPredictionLine(ztPredColor) }
-
-    val activeSeries by activeSeriesState
-    val bgLines = remember(activeSeries, regularLine, bucketedLine, iobPredLine, cobPredLine, aCobPredLine, uamPredLine, ztPredLine, normalizerLine) {
+    val surfaceForBlend = scheme.surface
+    val useScenarioProjectionLines = dashboardScenarioProjectionVisuals && showPredictions
+    val scenarioPointHalo = scheme.onSurface.copy(alpha = 0.94f)
+    val scenarioFloorColor = iobPredColor
+    val scenarioBestColor = remember(uamPredColor, scheme.tertiary) {
+        // UAM palette (#C9BD60) is muted on dark dashboard — lift toward tertiary for contrast.
+        lerp(uamPredColor, scheme.tertiary, 0.45f)
+    }
+    val iobPredLine = remember(
+        scenarioFloorColor,
+        scenarioPointHalo,
+        dashboardSoftTherapyVisuals,
+        surfaceForBlend,
+        useScenarioProjectionLines,
+        chartStyle,
+        predictionFadeWindow,
+    ) {
+        when {
+            useScenarioProjectionLines -> createScenarioFloorLine(scenarioFloorColor, scenarioPointHalo)
+            dashboardSoftTherapyVisuals -> createSoftPredictionLine(softenChartColor(iobPredColor, surfaceForBlend))
+            else -> createPredictionLine(iobPredColor, chartStyle, predictionFadeWindow)
+        }
+    }
+    val cobPredLine = remember(cobPredColor, dashboardSoftTherapyVisuals, surfaceForBlend, chartStyle, predictionFadeWindow) {
+        val c = if (dashboardSoftTherapyVisuals) softenChartColor(cobPredColor, surfaceForBlend) else cobPredColor
+        if (dashboardSoftTherapyVisuals) createSoftPredictionLine(c) else createPredictionLine(c, chartStyle, predictionFadeWindow)
+    }
+    val aCobPredLine = remember(aCobPredColor, dashboardSoftTherapyVisuals, surfaceForBlend, chartStyle, predictionFadeWindow) {
+        val c = if (dashboardSoftTherapyVisuals) softenChartColor(aCobPredColor, surfaceForBlend) else aCobPredColor
+        if (dashboardSoftTherapyVisuals) createSoftPredictionLine(c) else createPredictionLine(c, chartStyle, predictionFadeWindow)
+    }
+    val uamPredLine = remember(
+        scenarioBestColor,
+        scenarioPointHalo,
+        dashboardSoftTherapyVisuals,
+        surfaceForBlend,
+        useScenarioProjectionLines,
+        chartStyle,
+        predictionFadeWindow,
+    ) {
+        when {
+            useScenarioProjectionLines -> createScenarioBestLine(scenarioBestColor, scenarioPointHalo)
+            dashboardSoftTherapyVisuals -> createSoftPredictionLine(softenChartColor(uamPredColor, surfaceForBlend))
+            else -> createPredictionLine(uamPredColor, chartStyle, predictionFadeWindow)
+        }
+    }
+    val ztPredLine = remember(ztPredColor, dashboardSoftTherapyVisuals, surfaceForBlend, chartStyle, predictionFadeWindow) {
+        val c = if (dashboardSoftTherapyVisuals) softenChartColor(ztPredColor, surfaceForBlend) else ztPredColor
+        if (dashboardSoftTherapyVisuals) createSoftPredictionLine(c) else createPredictionLine(c, chartStyle, predictionFadeWindow)
+    }
+    val bgLinePlan by bgLinePlanState
+    val bgLines = remember(
+        bgLinePlan,
+        bgAreaFillLine,
+        bgBandLineLow,
+        bgBandLineTarget,
+        bgBandLineHigh,
+        regularLine,
+        smbDashboardLine,
+        iobPredLine,
+        cobPredLine,
+        aCobPredLine,
+        uamPredLine,
+        ztPredLine,
+        normalizerLine,
+    ) {
+        val plan = bgLinePlan
         buildList {
-            if (SERIES_REGULAR in activeSeries) add(regularLine)
-            if (SERIES_BUCKETED in activeSeries) add(bucketedLine)
-            if (SERIES_PRED_IOB in activeSeries) add(iobPredLine)
-            if (SERIES_PRED_COB in activeSeries) add(cobPredLine)
-            if (SERIES_PRED_ACOB in activeSeries) add(aCobPredLine)
-            if (SERIES_PRED_UAM in activeSeries) add(uamPredLine)
-            if (SERIES_PRED_ZT in activeSeries) add(ztPredLine)
+            if (plan.hasAreaFill) add(bgAreaFillLine)
+            for (band in plan.bandRuns) add(bgBandLineFor(band))
+            if (plan.hasRegularDots) add(regularLine)
+            if (plan.hasBucketedDots) add(regularLine)
+            if (plan.hasSmb) add(smbDashboardLine)
+            if (SERIES_PRED_IOB in plan.predictionIds) add(iobPredLine)
+            if (SERIES_PRED_COB in plan.predictionIds) add(cobPredLine)
+            if (SERIES_PRED_ACOB in plan.predictionIds) add(aCobPredLine)
+            if (SERIES_PRED_UAM in plan.predictionIds) add(uamPredLine)
+            if (SERIES_PRED_ZT in plan.predictionIds) add(ztPredLine)
             add(normalizerLine)
         }
     }
 
     // =========================================================================
-    // Basal layer lines (layer 0) — always 2 lines: [actualLine, profileLine]
+    // Basal layer lines (layer 1) — always 2 lines: [profileLine, actualLine]
     // =========================================================================
 
     // Profile basal: dashed line, no fill, step connector
@@ -387,41 +826,30 @@ fun BgGraphCompose(
         LineCartesianLayer.Line(
             fill = LineCartesianLayer.LineFill.single(Fill(basalColor)),
             stroke = LineCartesianLayer.LineStroke.Continuous(thickness = 1.dp),
-            areaFill = LineCartesianLayer.AreaFill.single(Fill(basalColor.copy(alpha = 0.15f))),
+            areaFill = LineCartesianLayer.AreaFill.single(Fill(basalColor.copy(alpha = 0.3f))),
             interpolator = Square
         )
     }
 
-    // Profile last, so its dashed line is drawn over the fill of the actual basal
-    val basalLines = remember(actualBasalLine, profileBasalLine) {
-        listOf(actualBasalLine, profileBasalLine)
+    val basalLines = remember(profileBasalLine, actualBasalLine) {
+        listOf(profileBasalLine, actualBasalLine)
     }
 
     // =========================================================================
-    // Reference bands (layer 1) — the target, LOW and HIGH on the start (BG) axis
+    // Target line (layer 2) — single line on start (BG) axis
     // =========================================================================
 
-    // A soft band at each value that means something: the target in grey, LOW and HIGH in the colour of the
-    // readings beyond them, as Trio draws its lines, so a band also says which side is bad. LOW and HIGH get a
-    // thin core line in that colour. Only the edges of the range: a filled area between LOW and HIGH tinted
-    // every reading and marker inside it. A layer and not a decoration: the layers are drawn after the grid,
-    // and this one before BG, so the grid passes behind the bands and the readings stay on top of them.
-    // The order of the lines is the order of the series in submitBgModel.
-    val bandLines = remember(targetLineColor, lowColor, highColor) {
-        fun band(color: Color, alpha: Float, width: Dp) = LineCartesianLayer.Line(
-            fill = LineCartesianLayer.LineFill.single(Fill(color.copy(alpha = alpha))),
-            stroke = LineCartesianLayer.LineStroke.Continuous(thickness = width),
+    val targetLineColorUse = if (dashboardSoftTherapyVisuals) targetLineColor.copy(alpha = 0.48f) else targetLineColor
+    val targetLine = remember(targetLineColorUse) {
+        LineCartesianLayer.Line(
+            fill = LineCartesianLayer.LineFill.single(Fill(targetLineColorUse)),
+            stroke = LineCartesianLayer.LineStroke.Continuous(thickness = 1.dp),
             areaFill = null,
             interpolator = Square
         )
-        listOf(
-            band(targetLineColor, TARGET_BAND_ALPHA, BAND_WIDTH),
-            band(lowColor, RANGE_BAND_ALPHA, BAND_WIDTH),
-            band(highColor, RANGE_BAND_ALPHA, BAND_WIDTH),
-            band(lowColor, RANGE_CORE_ALPHA, RANGE_CORE_WIDTH),
-            band(highColor, RANGE_CORE_ALPHA, RANGE_CORE_WIDTH)
-        )
     }
+
+    val targetLines = remember(targetLine) { listOf(targetLine) }
 
     // =========================================================================
     // EPS layer lines (layer 3) — profile icon points
@@ -436,7 +864,7 @@ fun BgGraphCompose(
             areaFill = null,
             pointProvider = LineCartesianLayer.PointProvider.single(
                 LineCartesianLayer.Point(
-                    component = PainterComponent(profilePainter, tint = profileSwitchColor.copy(alpha = SECOND_TIER_ALPHA)),
+                    component = PainterComponent(profilePainter, tint = profileSwitchColor),
                     size = 16.dp
                 )
             )
@@ -449,19 +877,22 @@ fun BgGraphCompose(
     // Activity layer lines (layer 4) — solid historical + dashed prediction
     // =========================================================================
 
-    val activityHistLine = remember(activityColor) {
+    val activityColorUse = if (dashboardSoftTherapyVisuals) activityColor.copy(alpha = 0.42f) else activityColor
+    val activityHistStroke = if (dashboardSoftTherapyVisuals) 1.dp else 1.5.dp
+    val activityPredStroke = if (dashboardSoftTherapyVisuals) 1.dp else 1.5.dp
+    val activityHistLine = remember(activityColorUse, activityHistStroke) {
         LineCartesianLayer.Line(
-            fill = LineCartesianLayer.LineFill.single(Fill(activityColor)),
-            stroke = LineCartesianLayer.LineStroke.Continuous(thickness = 1.5.dp),
+            fill = LineCartesianLayer.LineFill.single(Fill(activityColorUse)),
+            stroke = LineCartesianLayer.LineStroke.Continuous(thickness = activityHistStroke),
             areaFill = null
         )
     }
 
-    val activityPredLine = remember(activityColor) {
+    val activityPredLine = remember(activityColorUse, activityPredStroke) {
         LineCartesianLayer.Line(
-            fill = LineCartesianLayer.LineFill.single(Fill(activityColor)),
+            fill = LineCartesianLayer.LineFill.single(Fill(activityColorUse)),
             stroke = LineCartesianLayer.LineStroke.Dashed(
-                thickness = 1.5.dp,
+                thickness = activityPredStroke,
                 cap = StrokeCap.Round,
                 dashLength = 4.dp,
                 gapLength = 4.dp
@@ -470,105 +901,311 @@ fun BgGraphCompose(
         )
     }
 
-    val activityLines = remember(activityHistLine, activityPredLine) {
-        listOf(activityHistLine, activityPredLine)
+    // IOB × 10: same colour and step shape as the IOB sub graph, but a plain line without area fill,
+    // so it does not hide the BG points.
+    val iobColor = AapsTheme.generalColors.iobChart
+    val iobLine = remember(iobColor) {
+        LineCartesianLayer.Line(
+            fill = LineCartesianLayer.LineFill.single(Fill(iobColor)),
+            stroke = LineCartesianLayer.LineStroke.Continuous(thickness = 1.5.dp),
+            areaFill = null,
+            interpolator = Square
+        )
     }
 
-    // =========================================================================
-    // Treatment marker lines (layer 5) — order must match block 6 in submitBgModel
-    // =========================================================================
+    val activityLines = remember(activityHistLine, activityPredLine, iobLine) {
+        listOf(activityHistLine, activityPredLine, iobLine)
+    }
 
-    val bgCheckPainter = rememberVectorPainter(IcBgCheck)
-
-    val treatmentLines = remember(insulinColor, smbColor, carbsColor, bgCheckColor, bgCheckPainter) {
-        buildList {
-            // SMBs stand on the bottom edge, as they stood on the zero line of the IOB graph, in the
-            // basal tone so they read as one strip with it
-            for (tier in MarkerTier.entries) {
-                add(
-                    LineCartesianLayer.Line(
-                        fill = LineCartesianLayer.LineFill.single(Fill(Color.Transparent)),
-                        areaFill = null,
-                        pointProvider = LineCartesianLayer.PointProvider.single(
-                            LineCartesianLayer.Point(component = ShapeComponent(fill = Fill(smbColor), shape = TriangleShape), size = tier.smbSize)
-                        )
-                    )
-                )
-            }
-            for (tier in MarkerTier.entries) {
-                add(createMarkerLine(insulinColor, ::invertedTriangleShape, tier.markerSize))
-            }
-            for (tier in MarkerTier.entries) {
-                add(createMarkerLine(carbsColor, ::triangleBelowShape, tier.markerSize))
-            }
-            add(
-                LineCartesianLayer.Line(
-                    fill = LineCartesianLayer.LineFill.single(Fill(Color.Transparent)),
-                    areaFill = null,
-                    pointProvider = LineCartesianLayer.PointProvider.single(
-                        LineCartesianLayer.Point(
-                            component = PainterComponent(bgCheckPainter, tint = bgCheckColor),
-                            size = MARKER_SIZE_CALIBRATION
-                        )
-                    )
+    // Outline keeps the marker readable on top of the basal wash and the BG curve.
+    val markerOutlineColor = MaterialTheme.colorScheme.onSurface
+    // Hit target only: the visible triangles are drawn by [SmbMarkersDecoration] over the layers.
+    val smbLine = remember {
+        LineCartesianLayer.Line(
+            fill = LineCartesianLayer.LineFill.single(Fill(Color.Transparent)),
+            areaFill = null,
+            pointProvider = LineCartesianLayer.PointProvider.single(
+                LineCartesianLayer.Point(
+                    component = ShapeComponent(fill = Fill(Color.Transparent), shape = TriangleShape),
+                    size = 0.dp
                 )
             )
-        }
+        )
+    }
+    val smbLines = remember(smbLine) { listOf(smbLine) }
+
+    // Basal Y-axis range: maxBasal * 4 so basal occupies ~25% of chart height
+    // EPS layer shares End axis with basal, so both must use the same Y-range (basalMaxY)
+    val basalMaxY = remember(basalData.maxBasal) {
+        if (basalData.maxBasal > 0.0) basalData.maxBasal / BASAL_HEIGHT_FRACTION else 1.0
     }
 
     // =========================================================================
     // Decorations
     // =========================================================================
 
-    val nowLineColor = MaterialTheme.colorScheme.onSurface
-    val nowLine = rememberNowLine(minTimestamp, nowTimestamp, nowLineColor)
+    val nowLineColor = if (dashboardSoftTherapyVisuals) {
+        scheme.onSurface.copy(alpha = 0.36f)
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+    val nowLine = rememberNowLine(minTimestamp, nowTimestamp, nowLineColor, chartStyle)
 
-    val inspectMarker = remember(inspect) { inspect?.let { SilentInspectMarker } }
-    // Always called, so the composable calls do not depend on inspect
-    val defaultMarkerController = CartesianMarkerController.rememberShowOnPress()
-    val inspectLine = rememberInspectLine(inspect, dotOnReading = true)
-
-    val clockChanges = rememberClockChangeDecoration(minTimestamp, maxTimestamp, bgReadings, showIcon = true)
-    // The amount at each treatment marker: insulin above it, carbs below it. A measured glucose value
-    // gets its value beside it and a line to the sensor curve
-    val decimalFormatter = LocalDecimalFormatter.current
-    val treatmentLabels = remember(insulinColor, carbsColor, bgCheckColor, decimalFormatter, profileUtil) {
-        TreatmentLabels(insulinColor, carbsColor, bgCheckColor, decimalFormatter) { value ->
-            profileUtil.fromMgdlToStringInUnits(profileUtil.convertToMgdl(value, profileUtil.units))
+    // Highlight the current (latest) BG reading: halo + ring, coloured by its BG band.
+    val currentBgPoint = remember(bgReadings, bucketedData, minTimestamp) {
+        val source = if (bucketedData.isNotEmpty()) bucketedData else bgReadings
+        val latest = source.maxByOrNull { it.timestamp } ?: return@remember null
+        val chartY = viewModel.glucoseMgdlToChartY(latest.value)
+        timestampToX(latest.timestamp, minTimestamp) to chartY
+    }
+    val currentBgHighlightColor = remember(currentBgPoint, chartConfig, lowColor, inRangeColor, highColor) {
+        val point = currentBgPoint ?: return@remember lowColor
+        val veryHighY = viewModel.glucoseMgdlToChartY(VERY_HIGH_BG_MGDL)
+        bgBandColor(
+            band = bgBandOf(point.second, chartConfig.lowMark, chartConfig.highMark, veryHighY),
+            low = lowColor,
+            target = inRangeColor,
+            high = highColor,
+        )
+    }
+    val currentBgHighlight = rememberCurrentBgHighlight(
+        point = currentBgPoint,
+        glowColor = currentBgHighlightColor,
+        glowRadius = chartStyle.currentBgGlowRadius,
+        glowAlpha = chartStyle.currentBgGlowAlpha,
+        ringColor = currentBgHighlightColor,
+        ringRadius = chartStyle.currentBgRingRadius,
+        ringWidth = chartStyle.currentBgRingWidth,
+    )
+    // Visible SMB triangles live in the over-layers so they sit above basal, the BG curve and the grid.
+    // The matching line series stays in the model as a tap hit target (invisible points).
+    // Drawn triangle positions are recorded here so taps can hit the shape the user sees.
+    val overviewSmbHits = remember { SmbHitPositionHolder() }
+    val dashboardSmbHits = remember { SmbHitPositionHolder() }
+    val overviewSmbPoints = remember(treatmentData, showBolus, minTimestamp, maxX, chartConfig) {
+        if (!showBolus) {
+            emptyList()
+        } else {
+            treatmentData.boluses
+                .filter { it.isValid && it.bolusType == BolusType.SMB }
+                .map { bolus -> bolus to timestampToX(bolus.timestamp, minTimestamp) }
+                .filter { (_, x) -> x in 0.0..maxX }
+                .map { (bolus, x) ->
+                    SmbMarkerPoint(
+                        timestampEpochMs = bolus.timestamp,
+                        x = x,
+                        y = chartConfig.lowMark,
+                        amountUnits = bolus.amount,
+                    )
+                }
         }
     }
-    val decorations = remember(nowLine, clockChanges, treatmentLabels, inspectLine) {
-        listOfNotNull(nowLine, clockChanges, treatmentLabels, inspectLine)
+    val overviewSmbDecoration = rememberSmbMarkers(
+        points = overviewSmbPoints,
+        color = smbColor,
+        outlineColor = markerOutlineColor,
+        smallSize = chartStyle.smbMarkerSizeSmall,
+        mediumSize = chartStyle.smbMarkerSizeMedium,
+        largeSize = chartStyle.smbMarkerSizeLarge,
+        strokeWidth = chartStyle.smbMarkerStrokeWidth,
+        hitHolder = overviewSmbHits,
+    )
+    val dashboardSmbPoints = remember(
+        dashboardSmbMarkers,
+        bgReadings,
+        minTimestamp,
+        dashboardSplitActivityToStrip,
+        chartConfig,
+        generalUnits,
+    ) {
+        if (dashboardSplitActivityToStrip) {
+            emptyList()
+        } else {
+            val sortedBgAsc = bgReadings.sortedBy { it.timestamp }
+            val fallbackMgdl = viewModel.glucoseDisplayYToMgdl(
+                (chartConfig.lowMark + chartConfig.highMark) / 2.0,
+            )
+            dashboardSmbMarkers.map { m ->
+                val mgdl = interpolateBgForDashboardMarker(m.timestampEpochMs, sortedBgAsc, fallbackMgdl)
+                SmbMarkerPoint(
+                    timestampEpochMs = m.timestampEpochMs,
+                    x = timestampToX(m.timestampEpochMs, minTimestamp),
+                    y = viewModel.glucoseMgdlToChartY(mgdl),
+                    amountUnits = m.amountUnits,
+                )
+            }
+        }
     }
+    val dashboardSmbDecoration = rememberSmbMarkers(
+        points = dashboardSmbPoints,
+        color = smbFillResolved,
+        outlineColor = smbStrokeResolved,
+        smallSize = chartStyle.smbMarkerSizeSmall,
+        mediumSize = chartStyle.smbMarkerSizeMedium,
+        largeSize = chartStyle.smbMarkerSizeLarge,
+        strokeWidth = smbStrokeThickness,
+        hitHolder = dashboardSmbHits,
+    )
+    val tbrLaneWash = if (dashboardSoftTherapyVisuals) scheme.surfaceContainerHighest else scheme.tertiary.copy(alpha = 0.78f)
+    val tbrBarHalo = if (dashboardSoftTherapyVisuals) scheme.outlineVariant else scheme.tertiary.copy(alpha = 0.78f)
+    val tbrBarCore = if (dashboardSoftTherapyVisuals) scheme.secondary else scheme.tertiary.copy(alpha = 0.78f)
+    val tbrMarkerLine = if (dashboardSoftTherapyVisuals) scheme.outline else scheme.tertiary.copy(alpha = 0.78f)
+    val tbrDecoration = rememberDashboardTbrLaneDecoration(
+        minTimestamp = minTimestamp,
+        segments = if (dashboardSplitActivityToStrip) emptyList() else dashboardTbrSegments,
+        markerEpochMs = if (dashboardSplitActivityToStrip) emptyList() else dashboardTbrMarkerEpochMs,
+        bgAxisYMin = if (lockStartAxisYFromZero) 0.0 else null,
+        bgAxisYMax = if (lockStartAxisYFromZero) startAxisMaxY else null,
+        legacyBottomReservePx = dashboardTbrLegacyBottomReservePx,
+        laneBackground = tbrLaneWash,
+        barFillSoft = tbrBarHalo,
+        barFillStrong = tbrBarCore,
+        markerLineColor = tbrMarkerLine,
+        softStyle = dashboardSoftTherapyVisuals,
+    )
+    // Soft tinted target-range band (low mark .. high mark). Replaces the old hard dashed marks.
+    val targetRangeBandDecoration = rememberTargetRangeBandDecoration(
+        yRange = if (chartConfig.lowMark < chartConfig.highMark) {
+            chartConfig.lowMark to chartConfig.highMark
+        } else {
+            null
+        },
+        fillColor = AapsTheme.generalColors.bgTargetRangeArea,
+        cornerRadius = chartStyle.targetBandCorner,
+    )
+    val scenarioGeometry = remember(
+        predictions,
+        dashboardScenarioProjectionVisuals,
+        showPredictions,
+        minTimestamp,
+        generalUnits,
+    ) {
+        if (!dashboardScenarioProjectionVisuals || !showPredictions) {
+            null
+        } else {
+            buildScenarioProjectionChartGeometry(predictions, minTimestamp, viewModel::glucoseMgdlToChartY)
+        }
+    }
+    val scenarioDecorations = rememberScenarioProjectionDecorations(
+        geometry = scenarioGeometry,
+        bgAxisMinY = 0.0,
+        bgAxisMaxY = startAxisMaxY,
+        envelopeFillColor = scenarioBestColor,
+        terminalMarkerColor = scenarioBestColor,
+        terminalGlowColor = scenarioBestColor,
+    )
+
+    val inspectMarker = remember(inspect) { inspect?.let { GraphInspectMarker(it) } }
+    // Always called, so the composable calls do not depend on inspect
+    val defaultMarkerController = CartesianMarkerController.rememberShowOnPress()
+    val inspectLine = rememberInspectLine(inspect)
+
+    val decorations = remember(
+        targetRangeBandDecoration,
+        scenarioDecorations,
+        tbrDecoration,
+        currentBgHighlight,
+        overviewSmbDecoration,
+        dashboardSmbDecoration,
+        nowLine,
+        inspectLine,
+    ) {
+        buildList {
+            targetRangeBandDecoration?.let { add(it) }
+            currentBgHighlight?.let { add(it) }
+            addAll(scenarioDecorations)
+            tbrDecoration?.let { add(it) }
+            add(nowLine)
+            inspectLine?.let { add(it) }
+            overviewSmbDecoration?.let { add(it) }
+            dashboardSmbDecoration?.let { add(it) }
+        }
+    }
+
+    val smbTouchRadiusPx = with(LocalDensity.current) { chartStyle.smbMarkerTouchRadius.toPx() }
+    val dashboardSmbTapController =
+        remember(
+            treatmentData,
+            dashboardSmbMarkers,
+            minTimestamp,
+            dashboardSplitActivityToStrip,
+            overviewSmbHits,
+            dashboardSmbHits,
+            smbTouchRadiusPx,
+            inspect,
+        ) {
+            if (dashboardSplitActivityToStrip) return@remember null
+            val treatmentSmbBoluses = treatmentData.boluses.filter { it.isValid && it.bolusType == BolusType.SMB }
+            if (dashboardSmbMarkers.isEmpty() && treatmentSmbBoluses.isEmpty()) return@remember null
+            DashboardSmbTapMarkerController(
+                smbs = dashboardSmbMarkers,
+                smbBoluses = treatmentSmbBoluses,
+                minTimestamp = minTimestamp,
+                hitHolders = listOf(overviewSmbHits, dashboardSmbHits),
+                touchRadiusPx = smbTouchRadiusPx,
+                holdController = inspect?.controller,
+                onSmbTap = { smb ->
+                    //Log.d("SMB_TAP", "Vico marker matched: ${smb.amountLabel}")
+                    selectedSmb = treatmentData.boluses.firstOrNull {
+                        it.timestamp == smb.timestampEpochMs && it.bolusType == BolusType.SMB && it.isValid
+                    }
+                },
+            )
+        }
+    val valueFormatter = remember {
+        DefaultCartesianMarker.ValueFormatter { _, _ -> "" }
+    }
+    val dashboardSmbTapMarker = rememberDefaultCartesianMarker(
+        label = rememberTextComponent(),
+        valueFormatter = valueFormatter,
+        labelPosition = DefaultCartesianMarker.LabelPosition.AroundPoint,
+        indicator = null,
+        guideline = null,
+    )
+    val sortedBgAscForMarker = remember(bgReadings) { bgReadings.sortedBy { it.timestamp } }
+    val bgValueMarker = rememberBgValueMarker(
+        minTimestamp = minTimestamp,
+        sortedBg = sortedBgAscForMarker,
+        formatChartYValue = viewModel::formatBgChartAxisTick,
+        mgdlToChartY = viewModel::glucoseMgdlToChartY,
+    )
 
     // =========================================================================
     // Range providers — hoisted out of rememberCartesianChart so keys are re-evaluated on recomposition
     // =========================================================================
 
-    // startAxisRangeProvider (BG axis) is created once, further up, and mutated in place — see
-    // MutableYRangeProvider and submitBgModel.
+    val startAxisRangeProvider = remember(maxX, lockStartAxisYFromZero, startAxisMaxY) {
+        if (lockStartAxisYFromZero) {
+            CartesianLayerRangeProvider.fixed(minX = 0.0, maxX = maxX, minY = 0.0, maxY = startAxisMaxY)
+        } else {
+            CartesianLayerRangeProvider.fixed(minX = 0.0, maxX = maxX)
+        }
+    }
+    val endAxisRangeProvider = remember(maxX, basalMaxY) {
+        CartesianLayerRangeProvider.fixed(minX = 0.0, maxX = maxX, minY = 0.0, maxY = basalMaxY)
+    }
 
     // =========================================================================
-    // Chart — multi layer
+    // SMB tap detection via Vico marker pipeline
     // =========================================================================
 
     CartesianChartHost(
         chart = rememberCartesianChart(
-            // Layer 0: Basal (start axis — values mapped into BG units in submitBgModel; first, so under BG)
-            rememberLineCartesianLayer(
-                lineProvider = LineCartesianLayer.LineProvider.series(basalLines),
-                rangeProvider = startAxisRangeProvider,
-                verticalAxisPosition = Axis.Position.Vertical.Start
-            ),
-            // Layer 1: Target, LOW and HIGH bands (start axis — shares BG Y-axis range; before BG, so under it)
-            rememberLineCartesianLayer(
-                lineProvider = LineCartesianLayer.LineProvider.series(bandLines),
-                rangeProvider = startAxisRangeProvider,
-                verticalAxisPosition = Axis.Position.Vertical.Start
-            ),
-            // Layer 2: BG (start axis, visible)
+            // Layer 0: BG (start axis, visible)
             rememberLineCartesianLayer(
                 lineProvider = LineCartesianLayer.LineProvider.series(bgLines),
+                rangeProvider = startAxisRangeProvider,
+                verticalAxisPosition = Axis.Position.Vertical.Start
+            ),
+            // Layer 1: Basal (end axis, hidden — no endAxis parameter)
+            rememberLineCartesianLayer(
+                lineProvider = LineCartesianLayer.LineProvider.series(basalLines),
+                rangeProvider = endAxisRangeProvider,
+                verticalAxisPosition = Axis.Position.Vertical.End
+            ),
+            // Layer 2: Target line (start axis — shares BG Y-axis range)
+            rememberLineCartesianLayer(
+                lineProvider = LineCartesianLayer.LineProvider.series(targetLines),
                 rangeProvider = startAxisRangeProvider,
                 verticalAxisPosition = Axis.Position.Vertical.Start
             ),
@@ -578,477 +1215,268 @@ fun BgGraphCompose(
                 rangeProvider = startAxisRangeProvider,
                 verticalAxisPosition = Axis.Position.Vertical.Start
             ),
-            // Layer 4: Activity (start axis — shares BG Y-axis range, values normalized in submitBgModel)
+            // Layer 4: Activity (start axis — shares BG Y-axis range, values normalized in rebuildChart)
             rememberLineCartesianLayer(
                 lineProvider = LineCartesianLayer.LineProvider.series(activityLines),
                 rangeProvider = startAxisRangeProvider,
                 verticalAxisPosition = Axis.Position.Vertical.Start
             ),
-            // Layer 5: Treatment markers (start axis — drawn last, see block 6)
+            // Layer 5: SMB markers (start axis — triangle points fixed at lowMark, no line)
             rememberLineCartesianLayer(
-                lineProvider = LineCartesianLayer.LineProvider.series(treatmentLines),
+                lineProvider = LineCartesianLayer.LineProvider.series(smbLines),
                 rangeProvider = startAxisRangeProvider,
                 verticalAxisPosition = Axis.Position.Vertical.Start
             ),
             startAxis = VerticalAxis.rememberStart(
-                itemPlacer = remember { NiceVerticalAxisItemPlacer() },
+                itemPlacer = VerticalAxis.ItemPlacer.step({ 1.0 }),
                 label = rememberTextComponent(
-                    style = TextStyle(color = MaterialTheme.colorScheme.onSurface),
+                    style = TextStyle(color = axisLabelColor),
                     minWidth = TextComponent.MinWidth.fixed(30.dp)
                 ),
-                // A dotted grid at every label, as on the graphs below, so the labels line up with something
-                // (see rememberGridLine). The target, LOW and HIGH are soft bands (BAND_WIDTH), so the grid
-                // passes behind them and is not mistaken for them. No axis line and no ticks: the default
-                // near-white line was the strongest line on the graph that is not data. The same on every
-                // graph, so the hour lines stay aligned (Vico counts the tick and the line in the axis width
-                // only when they exist).
-                line = null,
-                tick = null,
-                guideline = rememberGridLine()
+                guideline = LineComponent(fill = Fill(guidelineColor))
             ),
             bottomAxis = HorizontalAxis.rememberBottom(
                 valueFormatter = timeFormatter,
                 itemPlacer = bottomAxisItemPlacer,
                 label = rememberTextComponent(
-                    style = TextStyle(color = MaterialTheme.colorScheme.onSurface)
+                    style = TextStyle(color = axisLabelColor)
                 ),
-                // A quiet solid baseline in the grid colour, not the default near-white line; dotted hour lines
-                line = LineComponent(fill = Fill(AapsTheme.generalColors.graphGrid)),
-                tick = LineComponent(fill = Fill(AapsTheme.generalColors.graphGrid)),
-                guideline = rememberGridLine()
+                guideline = LineComponent(fill = Fill(guidelineColor))
             ),
             decorations = decorations,
-            getXStep = { _, _, _ -> 1.0 },
-            marker = inspectMarker,
+            marker = if (dashboardSmbTapController != null && inspectMarker == null) dashboardSmbTapMarker else inspectMarker,
             markerVisibilityListener = inspect?.visibilityListener,
-            markerController = inspect?.controller ?: defaultMarkerController
+            markerController = dashboardSmbTapController ?: inspect?.controller ?: defaultMarkerController,
+            getXStep = { _, _, _ -> 1.0 }
         ),
         modelProducer = modelProducer,
         modifier = modifier.fillMaxWidth(),
         scrollState = scrollState,
         zoomState = zoomState
     )
-}
 
-/** Everything the chart model of the BG graph is built from. Equal values give the same model. */
-private data class BgModelInput(
-    val bgReadings: List<BgDataPoint>,
-    val bucketedData: List<BgDataPoint>,
-    /** Empty when the predictions are not shown */
-    val predictions: List<BgDataPoint>,
-    val basalData: BasalGraphData,
-    val targetData: TargetLineData,
-    val epsPoints: List<EpsGraphPoint>,
-    val activityData: ActivityGraphData,
-    val showActivity: Boolean,
-    val chartConfig: ChartConfig,
-    val minTimestamp: Long,
-    val maxX: Double,
-    val visibleTimeRange: Pair<Long, Long>?,
-    val treatmentData: TreatmentGraphData,
-    /** How far a prediction may widen the top of the axis above the real data, in the units of the graph */
-    val predictionHeadroom: Double
-)
-
-/**
- * Sets the BG axis for [input] on [startAxisRangeProvider] and sends the chart model built from
- * [input] to [modelProducer]. [activeSeries] gets the series of the BG layer that have data, so the
- * lines of that layer can match them.
- *
- * Outside the composable on purpose: it runs in a collector that lives as long as the graph, so a
- * value read from a composition would be the one of the first composition. Everything comes in
- * through the parameters.
- */
-private suspend fun submitBgModel(
-    modelProducer: CartesianChartModelProducer,
-    startAxisRangeProvider: MutableYRangeProvider,
-    activeSeries: MutableState<List<String>>,
-    input: BgModelInput
-) {
-    val minTimestamp = input.minTimestamp
-    val chartConfig = input.chartConfig
-    val visibleTimeRange = input.visibleTimeRange
-    val activityData = input.activityData
-    val treatmentData = input.treatmentData
-
-    // The axis starts at 0, because basal is drawn from BG 0 up to under the low mark (see
-    // BASAL_TOP_OF_LOW_MARK), as in AAPS 3. The top is windowed: BG values within the visible
-    // scroll/zoom window (not the full loaded range), never below chartConfig.highMark (the
-    // "High mark" preference). niceScale(...) rounds the top out a little, to a grid of about a
-    // tenth of the range, instead of using the raw data value; the labels are placed apart from
-    // that (NiceVerticalAxisItemPlacer).
-    // Mutate the stable provider in place (see MutableYRangeProvider) — Vico picks
-    // up the new values when it processes the transaction submitted below, without ever
-    // recreating BG's chart object.
-    // Includes predictions (when shown) — otherwise scrolling into a region with only future
-    // prediction data (no real BG readings) makes the windowed set empty, falling back to the
-    // full unwindowed history's max instead of the actually-visible prediction values.
-    fun inWindow(timestamp: Long) = visibleTimeRange == null || timestamp in visibleTimeRange.first..visibleTimeRange.second
-    // A measured value (calibration, BG check) is drawn at its own glucose value and can sit
-    // well off the curve, so it widens the axis like a reading — otherwise it would be clamped
-    // to the edge and lie about what the meter said.
-    val measuredPoints = measuredGlucosePoints(treatmentData.calibrations, treatmentData.therapyEvents)
-    // Real values and predicted ones apart: a prediction may pull the top of the axis only so
-    // far above the real data, see bgAxisTop. The window fallback is decided for both together.
-    val realPoints = (input.bgReadings + input.bucketedData).map { it.timestamp to it.value } + measuredPoints
-    val predictionPoints = input.predictions.map { it.timestamp to it.value }
-    val windowHasData = (realPoints + predictionPoints).any { inWindow(it.first) }
-    fun List<Pair<Long, Double>>.axisValues() = if (windowHasData) filter { inWindow(it.first) }.map { it.second } else map { it.second }
-    val realValues = realPoints.axisValues()
-    val predictionValues = predictionPoints.axisValues()
-    val dataMax = bgAxisTop(realValues.maxOrNull(), predictionValues.maxOrNull(), chartConfig.highMark, input.predictionHeadroom)
-    val niceBgScale = niceScale(0.0, dataMax)
-    startAxisRangeProvider.maxX = input.maxX
-    startAxisRangeProvider.minY = niceBgScale.min
-    startAxisRangeProvider.maxY = niceBgScale.max
-
-    // Basal in BG units: 0 U/h at BG 0, the highest basal in view at BASAL_TOP_OF_LOW_MARK of the low
-    // mark. The step series reach the right edge, and the scale follows the visible window.
-    val basalProfile = processStepPoints(input.basalData.profileBasal, minTimestamp, 0.0, input.maxX)
-    val basalActual = processStepPoints(input.basalData.actualBasal, minTimestamp, 0.0, input.maxX)
-    val basalMax = basalWindowMax(
-        profile = basalProfile,
-        actual = basalActual,
-        visibleMinX = visibleTimeRange?.let { timestampToX(it.first, minTimestamp) },
-        visibleMaxX = visibleTimeRange?.let { timestampToX(it.second, minTimestamp) },
-        maxBasal = input.basalData.maxBasal
-    )
-    val basalToBg = if (basalMax > 0.0) chartConfig.lowMark * BASAL_TOP_OF_LOW_MARK / basalMax else 0.0
-
-    // Activity overlay: zero anchored on the low mark (the LOW band),
-    // scaled from the visible window like every other curve. The BG axis above is never changed
-    // to fit it — the activity is fitted into the room the BG axis already leaves on each side
-    // of the low mark. Below the low mark only down to the top of the basal, which has the rest.
-    // Prediction points count too, same reason as for the BG values above.
-    val windowedActivity = (activityData.activity + activityData.activityPrediction)
-        .filter { inWindow(it.timestamp) }
-        .map { it.value }
-        .ifEmpty { (activityData.activity + activityData.activityPrediction).map { it.value } }
-    val activityScale = activityOverlayScale(
-        activityMin = windowedActivity.minOrNull() ?: 0.0,
-        activityMax = windowedActivity.maxOrNull() ?: 0.0,
-        zeroLevel = chartConfig.lowMark,
-        roomAbove = niceBgScale.max - chartConfig.lowMark,
-        roomBelow = chartConfig.lowMark * (1.0 - BASAL_TOP_OF_LOW_MARK)
-    )
-
-    // Treatment markers: heights come from the curve itself, so they are rebuilt with the axis
-    val axisSpan = niceBgScale.max - niceBgScale.min
-    val markers = treatmentMarkers(
-        boluses = treatmentData.boluses,
-        carbs = treatmentData.carbs,
-        calibrations = treatmentData.calibrations,
-        therapyEvents = treatmentData.therapyEvents,
-        readings = input.bucketedData.ifEmpty { input.bgReadings },
-        minTimestamp = minTimestamp,
-        minX = 0.0,
-        maxX = input.maxX,
-        minY = niceBgScale.min,
-        maxY = niceBgScale.max,
-        // The markers sit on the reading itself; the space to it is in the shapes, see MARKER_TIP_GAP
-        gap = 0.0,
-        fallbackY = niceBgScale.min + axisSpan * MARKER_FALLBACK_FRACTION
-    )
-
-    // Note: do NOT early-return when there are no BG points. With a clean DB the chart must
-    // still build its frame (axes, now-line, LOW and HIGH bands) via the normalizer + dummy layers,
-    // matching the COB graph. The per-layer logic below already handles empty series.
-
-    modelProducer.runTransaction {
-        // Block 1 → Basal layer (layer 0, start axis): actual first, then profile, as the lines
-        lineModel {
-            for (pts in listOf(basalActual, basalProfile)) {
-                val (x, y) = if (pts.size >= 2) pts.map { it.first } to pts.map { it.second * basalToBg } else EMPTY_BASAL
-                series(x = x, y = y)
-            }
-        }
-
-        // Block 2 → Target, LOW and HIGH bands (layer 1, start axis), in the order of bandLines: the target,
-        // the LOW and the HIGH band, then the LOW and the HIGH core line over them
-        lineModel {
-            if (input.targetData.targets.size >= 2) {
-                val pts = input.targetData.targets
-                    .map { timestampToX(it.timestamp, minTimestamp) to it.value }
-                    .sortedBy { it.first }
-                series(x = pts.map { it.first }, y = pts.map { it.second })
-            } else {
-                // Dummy series - invisible at y=0
-                series(x = listOf(0.0, 1.0), y = listOf(0.0, 0.0))
-            }
-            val fullWidth = listOf(0.0, input.maxX)
-            for (value in listOf(chartConfig.lowMark, chartConfig.highMark, chartConfig.lowMark, chartConfig.highMark)) {
-                series(x = fullWidth, y = listOf(value, value))
-            }
-        }
-
-        // Block 3 → BG layer (layer 2, start axis)
-        lineModel {
-            val withData = mutableListOf<String>()
-
-            if (input.bgReadings.isNotEmpty()) {
-                val dataPoints = input.bgReadings
-                    .map { timestampToX(it.timestamp, minTimestamp) to it.value }
-                    .sortedBy { it.first }
-                series(x = dataPoints.map { it.first }, y = dataPoints.map { it.second })
-                withData.add(SERIES_REGULAR)
-            }
-
-            if (input.bucketedData.isNotEmpty()) {
-                val dataPoints = input.bucketedData
-                    .map { timestampToX(it.timestamp, minTimestamp) to it.value }
-                    .sortedBy { it.first }
-                series(x = dataPoints.map { it.first }, y = dataPoints.map { it.second })
-                withData.add(SERIES_BUCKETED)
-            }
-
-            // Prediction series - each type as a separate line
-            for ((predSeries, type) in PREDICTION_SERIES) {
-                val predPoints = input.predictions.filter { it.type == type }
-                if (predPoints.isNotEmpty()) {
-                    val dataPoints = predPoints
-                        .map { timestampToX(it.timestamp, minTimestamp) to it.value }
-                        .sortedBy { it.first }
-                    series(x = dataPoints.map { it.first }, y = dataPoints.map { it.second })
-                    withData.add(predSeries)
+    // SMB tap popup — anchored at top-center when selectedSmb is non-null
+    selectedSmb?.let { smb ->
+        val timeStr = remember(smb.timestamp) { dateUtil.timeString(smb.timestamp) }
+        Popup(
+            alignment = Alignment.TopCenter,
+            offset = IntOffset(0, 8),
+            onDismissRequest = { selectedSmb = null },
+            properties = PopupProperties(focusable = true),
+        ) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                tonalElevation = 6.dp,
+                shadowElevation = 8.dp,
+                modifier = Modifier.widthIn(max = 200.dp),
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                ) {
+                    Text(
+                        text = smb.label,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = AapsTheme.elementColors.smbMarker,
+                    )
+                    Text(
+                        text = timeStr,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
                 }
             }
-
-            // Normalizer series
-            series(x = normalizerX(input.maxX), y = NORMALIZER_Y)
-
-            activeSeries.value = withData.toList()
-        }
-
-        // Block 4 → EPS layer (layer 3, start axis — Y based on profile %, scaled into BG coordinate space)
-        // Same principle as legacy (originalPercentage/100 * baseline), but measured on the axis that
-        // is drawn, so the icon keeps its height while the graph is scrolled and zoomed, and a strong
-        // profile is pinned below the top edge instead of leaving the graph. See epsY.
-        lineModel {
-            if (input.epsPoints.isNotEmpty()) {
-                val pts = input.epsPoints
-                    .map { eps -> timestampToX(eps.timestamp, minTimestamp) to epsY(eps.originalPercentage, niceBgScale.min, niceBgScale.max) }
-                    .sortedBy { it.first }
-                series(x = pts.map { it.first }, y = pts.map { it.second })
-            } else {
-                // Dummy series - invisible at y=0
-                series(x = listOf(0.0, 1.0), y = listOf(0.0, 0.0))
+            LaunchedEffect(smb) {
+                delay(3000L)
+                selectedSmb = null
             }
-        }
-
-        // Block 5 → Activity layer (layer 4, start axis — Y-values mapped into BG coordinate space)
-        // Zero activity is drawn at the low mark, the LOW band:
-        // a natural horizontal reference, with the room between it and the BG axis floor left
-        // for the rare negative excursion. Scale comes from the visible window only — see
-        // activityOverlayScale and activityScale above.
-        lineModel {
-            if (!input.showActivity || activityScale.scale <= 0.0 || activityData.activity.size < 2) {
-                // Activity disabled or no data — emit dummy series (history + prediction)
-                series(x = listOf(0.0, 1.0), y = listOf(0.0, 0.0))
-                series(x = listOf(0.0, 1.0), y = listOf(0.0, 0.0))
-                return@lineModel
-            }
-
-            val pts = activityData.activity
-                .map { timestampToX(it.timestamp, minTimestamp) to activityScale.map(it.value) }
-                .sortedBy { it.first }
-            series(x = pts.map { it.first }, y = pts.map { it.second })
-
-            if (activityData.activityPrediction.size >= 2) {
-                val predPts = activityData.activityPrediction
-                    .map { timestampToX(it.timestamp, minTimestamp) to activityScale.map(it.value) }
-                    .sortedBy { it.first }
-                series(x = predPts.map { it.first }, y = predPts.map { it.second })
-            } else {
-                series(x = listOf(0.0, 1.0), y = listOf(0.0, 0.0))
-            }
-        }
-
-        // Block 6 → Treatment markers (layer 5, start axis — drawn at the glucose value of the
-        // moment they happened, see TreatmentMarkers.kt). Insulin points down at the reading from
-        // above and carbs point up at it from below, so a meal entered with its bolus is one marker
-        // with both tips on the curve; a measured value sits on its own value.
-        // Drawn last on purpose: a carbs marker reaches into the curve, and under the BG layer it
-        // was covered by the reading dots and the profile icon. It does cover the one reading
-        // it sits on.
-        // Fixed series order, always all 10: SMB small/medium/large, insulin small/medium/large,
-        // carbs small/medium/large, measured glucose. An SMB stands on the bottom edge, pointing up. An empty slot gets a clipped dummy, so the line list below is a
-        // plain fixed list instead of something that has to be matched to the data.
-        lineModel {
-            fun markerSeries(markersOfTier: List<TreatmentMarker>) {
-                if (markersOfTier.isEmpty()) series(x = listOf(0.0, 1.0), y = MARKER_EMPTY_Y)
-                else series(x = markersOfTier.map { it.x }, y = markersOfTier.map { it.y })
-            }
-            for (tier in MarkerTier.entries) markerSeries(markers.smb.filter { it.tier == tier })
-            for (tier in MarkerTier.entries) markerSeries(markers.insulin.filter { it.tier == tier })
-            for (tier in MarkerTier.entries) markerSeries(markers.carbs.filter { it.tier == tier })
-            val measured = markers.calibrations
-            if (measured.isEmpty()) series(x = listOf(0.0, 1.0), y = MARKER_EMPTY_Y)
-            else series(x = measured.map { it.x }, y = measured.map { it.y })
-        }
-
-        // Forces Vico to reprocess this transaction even when the series data above is
-        // identical to last time (see BG_VISIBLE_RANGE_KEY doc) — otherwise scrolling/zooming
-        // would re-submit the same partials and get silently skipped, never picking up the
-        // updated startAxisRangeProvider.
-        extras {
-            it[BG_VISIBLE_RANGE_KEY] = visibleTimeRange?.first to visibleTimeRange?.second
-            it[TREATMENT_MARKERS_KEY] = markers
         }
     }
 }
 
+private fun interpolateBgForDashboardMarker(
+    epochMs: Long,
+    sortedAsc: List<BgDataPoint>,
+    fallbackY: Double,
+): Double {
+    if (sortedAsc.isEmpty()) return fallbackY
+    if (sortedAsc.size == 1) return sortedAsc.first().value
+    if (epochMs <= sortedAsc.first().timestamp) return sortedAsc.first().value
+    if (epochMs >= sortedAsc.last().timestamp) return sortedAsc.last().value
+    for (i in 0 until sortedAsc.lastIndex) {
+        val a = sortedAsc[i]
+        val b = sortedAsc[i + 1]
+        if (epochMs < a.timestamp || epochMs > b.timestamp) continue
+        val span = (b.timestamp - a.timestamp).toDouble().coerceAtLeast(1.0)
+        val t = ((epochMs - a.timestamp).toDouble() / span).coerceIn(0.0, 1.0)
+        return a.value + t * (b.value - a.value)
+    }
+    return sortedAsc.last().value
+}
+
 /**
- * A line that draws no line at all, only a marker in [color] at every point. Used for the
- * treatment markers on the BG graph, one line per size.
- *
- * The point box is [size] grown by [MARKER_TIP_GAP] on both sides, and [shapeOf] gets the gap as
- * a share of that box, so the triangle keeps the proportions of [size] and its tip stops
- * [MARKER_TIP_GAP] away from the reading at the box centre.
+ * Marker shown when tapping any point on the BG line: the value at that time (in the user's display
+ * unit, via [formatChartYValue] — the same formatter the Y-axis ticks already use) and the time of day.
  */
-private fun createMarkerLine(color: Color, shapeOf: (tipInset: Float) -> Shape, size: Dp): LineCartesianLayer.Line {
-    val boxSize = size + MARKER_TIP_GAP * 2
-    val shape = shapeOf(MARKER_TIP_GAP / boxSize)
-    return LineCartesianLayer.Line(
-        fill = LineCartesianLayer.LineFill.single(Fill(Color.Transparent)),
-        areaFill = null,
-        pointProvider = LineCartesianLayer.PointProvider.single(
-            LineCartesianLayer.Point(component = ShapeComponent(fill = Fill(color), shape = shape), size = boxSize)
+@Composable
+private fun rememberBgValueMarker(
+    minTimestamp: Long,
+    sortedBg: List<BgDataPoint>,
+    formatChartYValue: (Double) -> CharSequence,
+    mgdlToChartY: (Double) -> Double,
+): DefaultCartesianMarker {
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
+    val outlineColor = MaterialTheme.colorScheme.outline
+    val dateUtil = LocalDateUtil.current
+    val valueTimeTemplate = stringResource(UiStrings.graph_point_value_time)
+
+    val labelBackground = remember(surfaceColor, outlineColor) {
+        ShapeComponent(
+            fill = Fill(surfaceColor),
+            shape = RoundedCornerShape(4.dp),
+            strokeFill = Fill(outlineColor),
+            strokeThickness = 1.dp
         )
+    }
+    val markerLabel = rememberTextComponent(
+        style = TextStyle(color = onSurfaceColor, fontSize = 15.sp),
+        padding = Insets(horizontal = 10.dp, vertical = 5.dp),
+        background = labelBackground
+    )
+    val valueFormatter = remember(minTimestamp, sortedBg, formatChartYValue, mgdlToChartY, valueTimeTemplate) {
+        DefaultCartesianMarker.ValueFormatter { _, targets ->
+            if (sortedBg.isEmpty()) return@ValueFormatter ""
+            val x = targets.firstOrNull()?.x ?: return@ValueFormatter ""
+            val epochMs = minTimestamp + (x * 60000).toLong()
+            val bgMgdl = interpolateBgForDashboardMarker(epochMs, sortedBg, fallbackY = sortedBg.last().value)
+            val valueText = formatChartYValue(mgdlToChartY(bgMgdl))
+            val timeText = dateUtil.timeString(epochMs)
+            formatTemplate(valueTimeTemplate, listOf(valueText, timeText))
+        }
+    }
+
+    return rememberDefaultCartesianMarker(
+        label = markerLabel,
+        valueFormatter = valueFormatter,
+        labelPosition = DefaultCartesianMarker.LabelPosition.AroundPoint,
+        indicator = null,
+        guideline = null,
     )
 }
 
 /**
- * The amount at each treatment marker: the insulin above its marker and the carbs below theirs, so
- * the text sits on the side away from the reading. A measured glucose value (calibration, BG check)
- * gets its value beside its icon, and a dotted line to the sensor curve at the same moment, so the
- * length of the line shows how far the sensor is off.
+ * Tapping an SMB triangle fires [onSmbTap] (the popup). Any other tap falls through to the normal
+ * value/time tooltip.
  *
- * Drawn here and not as a Vico data label: a data label shows the point's y value, and on this graph
- * that is the glucose the marker sits at, not the amount.
+ * Hit testing is two-step:
+ * 1. **2D circle around the drawn triangle** (positions recorded by `SmbMarkersDecoration`) with
+ *    radius [touchRadiusPx] — this is the main path, so the touch window matches what the user sees.
+ * 2. **Fallback** on Vico's nearest model-X targets, for a tap near an SMB that misses the shape.
  *
- * @param formatGlucose a measured value, given in the user's units, as text with the user's decimals
+ * Per the Vico contract for [shouldAcceptInteraction], returning `false` only skips updating marker
+ * visibility for that interaction — it does not hide an already-visible marker.
  */
-private class TreatmentLabels(
-    insulinColor: Color,
-    carbsColor: Color,
-    private val measuredColor: Color,
-    private val decimalFormatter: DecimalFormatter,
-    private val formatGlucose: (Double) -> String
-) : Decoration {
+private class DashboardSmbTapMarkerController(
+    private val smbs: List<ChartSmbMarker>,
+    private val smbBoluses: List<BolusGraphPoint>,
+    private val minTimestamp: Long,
+    private val hitHolders: List<SmbHitPositionHolder>,
+    private val touchRadiusPx: Float,
+    /** The press and hold of the inspect pill (`GraphInspectState.controller`), or null when the graph has none. */
+    private val holdController: CartesianMarkerController?,
+    private val onSmbTap: (ChartSmbMarker) -> Unit,
+) : CartesianMarkerController {
 
-    private val insulinText = TextComponent(textStyle = TextStyle(color = insulinColor, fontSize = TREATMENT_LABEL_FONT_SIZE))
-    private val carbsText = TextComponent(textStyle = TextStyle(color = carbsColor, fontSize = TREATMENT_LABEL_FONT_SIZE))
-    private val measuredText = TextComponent(textStyle = TextStyle(color = measuredColor, fontSize = TREATMENT_LABEL_FONT_SIZE))
+    override val acceptsLongPress: Boolean get() = holdController?.acceptsLongPress ?: false
 
-    /** The line from each measured value to the sensor curve, under the readings and the icon. */
-    override fun drawUnderLayers(context: CartesianDrawingContext) {
-        with(context) {
-            val yRange = ranges.getYRange(Axis.Position.Vertical.Start)
-            if (ranges.xStep == 0.0 || yRange.length == 0.0) return
-            val markers = model.extraStore.getOrNull(TREATMENT_MARKERS_KEY) ?: return
-            if (markers.calibrations.isEmpty()) return
-            val dash = MEASURED_CONNECTOR_DASH.pixels
-            val effect = PathEffect.dashPathEffect(floatArrayOf(dash, dash))
-            val color = measuredColor.copy(alpha = METER_LINE_ALPHA)
-            for (marker in markers.calibrations) {
-                val sensorY = marker.sensorY ?: continue
-                val x = canvasX(marker.x)
-                if (x < layerBounds.left || x > layerBounds.right) continue
-                mutableDrawScope.drawLine(
-                    color = color,
-                    start = Offset(x, canvasY(marker.y)),
-                    end = Offset(x, canvasY(sensorY)),
-                    strokeWidth = MEASURED_CONNECTOR_WIDTH.pixels,
-                    pathEffect = effect
-                )
-            }
+    // Vico only calls shouldShowMarker after shouldAcceptInteraction returns true for the SAME
+    // interaction, and both run on the UI thread during pointer-input handling, so a plain var is
+    // enough to pass "was this tap an SMB hit" across the two calls.
+    private var lastTapWasSmb = false
+
+    override fun shouldAcceptInteraction(
+        interaction: Interaction,
+        targets: List<CartesianMarker.Target>,
+    ): Boolean {
+        // Everything but a tap (press and hold, move, lift, zoom) belongs to the inspect pill when there is one.
+        if (interaction !is Interaction.Tap) return holdController?.shouldAcceptInteraction(interaction, targets) ?: true
+        val tapX = interaction.point.x
+        val tapY = interaction.point.y
+
+        // 1) 2D hit on the drawn triangles (works even when Vico snaps to a neighbouring BG point).
+        var bestSmb: ChartSmbMarker? = null
+        val canvasHit = findSmbCanvasHit(
+            hits = hitHolders.flatMap { it.points },
+            tapX = tapX,
+            tapY = tapY,
+            radiusPx = touchRadiusPx,
+        )
+        if (canvasHit != null) {
+            bestSmb = markerForTimestamp(canvasHit.timestampEpochMs)
         }
-    }
 
-    override fun drawOverLayers(context: CartesianDrawingContext) {
-        with(context) {
-            val yRange = ranges.getYRange(Axis.Position.Vertical.Start)
-            if (ranges.xStep == 0.0 || yRange.length == 0.0) return
-            val markers = model.extraStore.getOrNull(TREATMENT_MARKERS_KEY) ?: return
-            // Half the marker box, see createMarkerLine. The box is centred on the reading and the shape
-            // fills one half of it, so this is the distance from the reading to the far end of the shape
-            fun halfBox(tier: MarkerTier): Float = ((tier.markerSize + MARKER_TIP_GAP * 2) / 2).pixels
-            val air = AapsSpacing.extraSmall.pixels
-
-            // The label goes on the far side of the marker from the reading. Where that does not fit
-            // inside the graph (a bolus near the top, a carb marker near the bottom) it goes beside the
-            // marker instead, so it never covers the edit button above the graph or the time labels
-            // below it. A label that would cover one already drawn is left out: the larger amounts are
-            // drawn first, so the smaller one gives way. Its amount is still in the inspect pill.
-            val placed = mutableListOf<Rect>()
-            fun fits(box: Rect): Boolean =
-                box.top >= layerBounds.top && box.bottom <= layerBounds.bottom &&
-                    box.left >= layerBounds.left && box.right <= layerBounds.right &&
-                    placed.none { it.overlaps(box) }
-            fun drawLabel(label: TextComponent, text: String, marker: TreatmentMarker, above: Boolean) {
-                val x = canvasX(marker.x)
-                if (x < layerBounds.left || x > layerBounds.right) return
-                val width = label.getWidth(context, text)
-                val height = label.getHeight(context, text)
-                val reading = canvasY(marker.y)
-                val half = halfBox(marker.tier)
-                // On the far side of the marker
-                val edgeY = if (above) reading - half - air else reading + half + air
-                val endTop = if (above) edgeY - height else edgeY
-                val endBox = Rect(x - width / 2, endTop, x + width / 2, endTop + height)
-                if (fits(endBox)) {
-                    placed += endBox
-                    label.draw(context, text, x, edgeY, verticalPosition = if (above) Position.Vertical.Top else Position.Vertical.Bottom)
-                    return
+        // 2) Fallback: nearest model-X targets (old path).
+        if (bestSmb == null && targets.isNotEmpty()) {
+            var bestDist = Float.POSITIVE_INFINITY
+            for (t in targets) {
+                if (t !is LineCartesianLayerMarkerTarget) continue
+                val smb = smbs.minByOrNull { smb ->
+                    abs(timestampToX(smb.timestampEpochMs, minTimestamp) - t.x)
+                }?.takeIf { abs(timestampToX(it.timestampEpochMs, minTimestamp) - t.x) < MODEL_X_MATCH_EPS }
+                if (smb != null) {
+                    val d = abs(t.canvasX - tapX)
+                    if (d <= SMB_TAP_MAX_CANVAS_X_DIST_PX && d < bestDist) {
+                        bestDist = d
+                        bestSmb = smb
+                    }
+                    continue
                 }
-                // Beside the marker, at the height of its middle
-                val centerY = if (above) reading - half / 2 else reading + half / 2
-                val sideX = x + half + air
-                val sideBox = Rect(sideX, centerY - height / 2, sideX + width, centerY + height / 2)
-                if (fits(sideBox)) {
-                    placed += sideBox
-                    label.draw(context, text, sideX, centerY, horizontalPosition = Position.Horizontal.End)
+                // Also match against treatment SMB boluses (the actual data source for Layer 5 triangles)
+                val bolus = smbBoluses.minByOrNull { b ->
+                    abs(timestampToX(b.timestamp, minTimestamp) - t.x)
+                }?.takeIf { abs(timestampToX(it.timestamp, minTimestamp) - t.x) < MODEL_X_MATCH_EPS }
+                if (bolus != null) {
+                    val d = abs(t.canvasX - tapX)
+                    if (d <= SMB_TAP_MAX_CANVAS_X_DIST_PX && d < bestDist) {
+                        bestDist = d
+                        bestSmb = ChartSmbMarker(
+                            timestampEpochMs = bolus.timestamp,
+                            amountUnits = bolus.amount,
+                            amountLabel = bolus.label,
+                        )
+                    }
                 }
             }
-            // A measured value first: it is a glucose value, the strongest kind of mark on this graph.
-            // Beside the icon, on its right, or on its left near the right edge
-            for (marker in markers.calibrations) {
-                val x = canvasX(marker.x)
-                if (x < layerBounds.left || x > layerBounds.right) continue
-                val text = formatGlucose(marker.value)
-                val width = measuredText.getWidth(context, text)
-                val height = measuredText.getHeight(context, text)
-                val y = canvasY(marker.y)
-                val offset = (MARKER_SIZE_CALIBRATION / 2).pixels + air
-                val right = Rect(x + offset, y - height / 2, x + offset + width, y + height / 2)
-                val left = Rect(x - offset - width, y - height / 2, x - offset, y + height / 2)
-                val box = listOf(right, left).firstOrNull { fits(it) } ?: continue
-                placed += box
-                measuredText.draw(context, text, box.left, y, horizontalPosition = Position.Horizontal.End)
-            }
-            for (marker in markers.insulin.sortedByDescending { it.amount }) {
-                drawLabel(insulinText, formatBolusLabel(marker.amount, decimalFormatter), marker, above = true)
-            }
-            for (marker in markers.carbs.sortedByDescending { it.amount }) {
-                drawLabel(carbsText, formatCarbsLabel(marker.amount, decimalFormatter), marker, above = false)
-            }
         }
+
+        lastTapWasSmb = bestSmb != null
+        if (bestSmb != null) {
+            onSmbTap(bestSmb)
+        }
+        // Always true: an SMB hit must still reach shouldShowMarker so it can actively hide any
+        // stale value/time tooltip left over from an earlier tap, instead of leaving it on screen.
+        return true
     }
 
-    private fun CartesianDrawingContext.canvasX(x: Double): Float =
-        layerBounds.left + layerDimensions.startPadding +
-            layerDimensions.xSpacing * ((x - ranges.minX) / ranges.xStep).toFloat() - scroll
+    override fun shouldShowMarker(interaction: Interaction, targets: List<CartesianMarker.Target>): Boolean =
+        if (interaction !is Interaction.Tap && holdController != null) holdController.shouldShowMarker(interaction, targets)
+        else !lastTapWasSmb
 
-    private fun CartesianDrawingContext.canvasY(y: Double): Float {
-        val yRange = ranges.getYRange(Axis.Position.Vertical.Start)
-        return layerBounds.bottom - ((y - yRange.minY) / yRange.length).toFloat() * layerBounds.height
+    private fun markerForTimestamp(timestampEpochMs: Long): ChartSmbMarker? {
+        smbs.firstOrNull { it.timestampEpochMs == timestampEpochMs }?.let { return it }
+        val bolus = smbBoluses.firstOrNull { it.timestamp == timestampEpochMs } ?: return null
+        return ChartSmbMarker(
+            timestampEpochMs = bolus.timestamp,
+            amountUnits = bolus.amount,
+            amountLabel = bolus.label,
+        )
     }
 
     private companion object {
-
-        /** The line from a measured value to the sensor curve: thin and dotted, a hint, not a mark. */
-        val MEASURED_CONNECTOR_WIDTH = 1.dp
-        val MEASURED_CONNECTOR_DASH = 2.dp
+        private const val MODEL_X_MATCH_EPS = 0.02
+        private const val SMB_TAP_MAX_CANVAS_X_DIST_PX = 56f
     }
 }
-

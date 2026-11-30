@@ -56,7 +56,8 @@ import app.aaps.core.objects.extensions.round
 import app.aaps.core.ui.CoreUiStrings
 import app.aaps.core.ui.MealCarbsInput
 import app.aaps.core.ui.recordMealCarbs
-import app.aaps.core.utils.MidnightUtils
+import app.aaps.core.data.time.SystemTimeZone
+import app.aaps.core.interfaces.utils.MidnightTime
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
@@ -875,7 +876,7 @@ class GraphViewModel(
     private suspend fun buildStatusPanelUiState(): StatusPanelUiState {
         val now = dateUtil.now()
         // Local midnight of today: the timestamp minus the time of day already elapsed.
-        val midnight = now - MidnightUtils.milliSecFromMidnight(now)
+        val midnight = now - MidnightTime.millisFromMidnight(now, SystemTimeZone.current())
 
         // Tagesschritte direkt aus DB — gleicher Weg wie UnifiedActivityProvider
         val todayRecords = persistenceLayer.getStepsCountFromTimeToTime(midnight, now)
@@ -915,7 +916,7 @@ class GraphViewModel(
 
         // Last SMB (bolus)
         val lastBolusMs = activePlugin.activePump.lastBolusTime.value ?: 0L
-        val smbSeconds = MidnightUtils.secondsFromMidnight(lastBolusMs)
+        val smbSeconds = MidnightTime.secondsFromMidnight(lastBolusMs, SystemTimeZone.current())
         val lastSmbTime = if (smbSeconds > 0) dateUtil.formatHHMM(smbSeconds) else "--:--"
         val bolusCU = activePlugin.activePump.lastBolusAmount.value?.cU ?: 0.0
         val lastSmbAmount = if (bolusCU > 0.0) {

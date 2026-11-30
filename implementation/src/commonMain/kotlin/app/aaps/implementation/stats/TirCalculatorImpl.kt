@@ -131,7 +131,7 @@ class TirCalculatorImpl(
     override fun calculateDaily(lowMgdl: Double, highMgdl: Double): LongSparseArray<TIR> {
         if (lowMgdl < 39) throw RuntimeException("Low below 39")
         if (lowMgdl > highMgdl) throw RuntimeException("Low > High")
-        val startTime = MidnightTime.calc(dateUtil.now())
+        val startTime = MidnightTime.before(dateUtil.now(), SystemTimeZone.current())
         val endTime = dateUtil.now()
         val bgReadings = kotlinx.coroutines.runBlocking { persistenceLayer.getBgReadingsDataFromTimeToTime(startTime, endTime, true) }
 

@@ -632,7 +632,7 @@ class OverviewViewModel(
         }
         
         // 2. Reservoir
-        val reservoirText = if (activePlugin.activePump.reservoirLevel.value.cU > 0.0 ) ch.insulinAmountString(PumpInsulin(activePlugin.activePump.reservoirLevel.value.cU)) else null
+        val reservoirText = activePlugin.activePump.reservoirLevel.value?.takeIf { it.cU > 0.0 }?.let { ch.insulinAmountString(PumpInsulin(it.cU)) }
 
         // 3. Infusion Age (from CarePortal)
         val infusionAgeText = persistenceLayer.getLastTherapyRecordUpToNow(TE.Type.CANNULA_CHANGE)?.let { event ->
@@ -1225,7 +1225,7 @@ class OverviewViewModel(
 
     private suspend fun buildPumpAdjustmentDisplay(now: Long): PumpAdjustmentDisplay {
 
-        val reservoirText = if (activePlugin.activePump.reservoirLevel.value.cU > 0.0 ) ch.insulinAmountString(PumpInsulin(activePlugin.activePump.reservoirLevel.value.cU)) else null
+        val reservoirText = activePlugin.activePump.reservoirLevel.value?.takeIf { it.cU > 0.0 }?.let { ch.insulinAmountString(PumpInsulin(it.cU)) }
 
         val siteEvent = persistenceLayer.getLastTherapyRecordUpToNow(TE.Type.CANNULA_CHANGE)
         var siteAge = formatTherapyAge(siteEvent, now)

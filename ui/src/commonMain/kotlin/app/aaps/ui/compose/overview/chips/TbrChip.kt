@@ -1,20 +1,17 @@
 package app.aaps.ui.compose.overview.chips
 
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -34,6 +31,8 @@ import app.aaps.core.ui.compose.icons.IcTbrLow
 import app.aaps.core.ui.compose.navigation.label
 import app.aaps.core.ui.compose.stringResource
 import app.aaps.core.ui.compose.stringResourceOrNull
+import app.aaps.ui.compose.overview.LocalOverviewGlass
+import app.aaps.ui.compose.overview.OverviewGlassChipFrame
 
 /**
  * @see TbrChipHighPreview
@@ -44,15 +43,10 @@ import app.aaps.core.ui.compose.stringResourceOrNull
 fun TbrChip(
     state: TbrState,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    /** The TBR as a share of the profile basal, e.g. "140%". Empty with no TBR: then only the icon. */
-    text: String = "",
-    /** Share of the TBR's time that has passed, 0 with no end, see chipShade */
-    progress: Float = 0f
+    modifier: Modifier = Modifier
 ) {
     val iconColor = AapsTheme.elementColors.tempBasal
-    // A shade for the time passed while a temp basal runs, see chipShade. The percent makes
-    // the chip wide enough for the shade to show the time left
+    val containerColor = iconColor.copy(alpha = 0.2f)
     val haptic = LocalHapticFeedback.current
 
     // Disable the clickable Surface's 48dp minimum interactive size so this content-width chip
@@ -63,19 +57,10 @@ fun TbrChip(
         // three icons was drawn - this chip has no text at all. So it announced "Temp basal" in
         // every state and a blind user could not tell a running temp basal from none.
         val tbrState = stringResource(state.toDescription())
-        Surface(
-            onClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onClick() },
-            shape = RoundedCornerShape(AapsSpacing.chipCornerRadius),
-            color = Color.Transparent,
-            modifier = modifier
-                .height(AapsSpacing.chipHeight * LocalAapsScale.current)
-                .semantics { stateDescription = tbrState }
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .chipShade(progress)
-                    .padding(horizontal = AapsSpacing.medium)
+        val content: @Composable () -> Unit = {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.padding(horizontal = AapsSpacing.medium)
             ) {
                 Icon(
                     imageVector = state.toIcon(),
@@ -83,16 +68,21 @@ fun TbrChip(
                     tint = iconColor,
                     modifier = Modifier.size(AapsSpacing.chipIconSize)
                 )
-                if (text.isNotEmpty()) {
-                    Text(
-                        text = text,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        modifier = Modifier.padding(start = AapsSpacing.small)
-                    )
-                }
             }
+        }
+        val glass = LocalOverviewGlass.current
+        if (glass.enabled) {
+            OverviewGlassChipFrame(
+                modifier = modifier.height(AapsSpacing.chipHeight * LocalAapsScale.current).semantics { stateDescription = tbrState },
+                onClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onClick() }
+            ) { content() }
+        } else {
+            Surface(
+                onClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onClick() },
+                shape = RoundedCornerShape(AapsSpacing.chipCornerRadius),
+                color = containerColor,
+                modifier = modifier.height(AapsSpacing.chipHeight * LocalAapsScale.current).semantics { stateDescription = tbrState }
+            ) { content() }
         }
     }
 }

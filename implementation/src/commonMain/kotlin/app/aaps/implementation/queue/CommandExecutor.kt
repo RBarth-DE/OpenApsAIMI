@@ -145,6 +145,9 @@ class CommandExecutor(
         rxBus.send(EventQueueChanged())
         // The end of the last command, or the start of this drain. The connection limit counts from here.
         var lastCommandTime = Clock.System.now().toEpochMilliseconds()
+        // Fork: moved forward while a pump handshake runs and while the pump is connected, so the
+        // connection budget counts from the later of this and lastCommandTime.
+        var connectionStartTime = lastCommandTime
         // When the current hold started, so its duration can be given back to the timers above.
         var heldSince: Long? = null
         try {
@@ -178,12 +181,13 @@ class CommandExecutor(
                     // commands that were only ever waiting for the apply to finish.
                     val holdDuration = Clock.System.now().toEpochMilliseconds() - it
                     lastCommandTime += holdDuration
+                    connectionStartTime += holdDuration
                     heldSince = null
                 }
                 // From the end of the last command, not from the start of the drain. Counted from the start, the time
                 // of the commands already run was charged to the connection: after a long bolus with the pump out of
                 // range, the next command was dropped at once as "timed out", with no try to connect.
-                val secondsElapsed = (Clock.System.now().toEpochMilliseconds() - lastCommandTime) / 1000
+                val secondsElapsed = (Clock.System.now().toEpochMilliseconds() - maxOf(lastCommandTime, connectionStartTime)) / 1000
                 val pump = activePlugin.activePump
                 if (!pump.isConfigured()) {
                     aapsLogger.debug(LTag.PUMPQUEUE, "pump not configured - dropping the queue")

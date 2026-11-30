@@ -98,7 +98,8 @@ class AndroidSystemNotificationPlatformTest {
             title = eq("Urgent"),
             body = eq("text"),
             urgent = eq(true),
-            deleteIntent = deleteIntentCaptor.capture()
+            deleteIntent = deleteIntentCaptor.capture(),
+            alarmAction = isNull()
         )
         verify(preferences, never()).get(any<BooleanKey>())
 
@@ -113,7 +114,7 @@ class AndroidSystemNotificationPlatformTest {
         sut.show(notification(NotificationLevel.URGENT, sound = AlarmSound.URGENT_ALARM, actions = listOf(mock())), "Urgent")
 
         verify(alarmNotificationManager).postSilentAlarmNotification(
-            notificationKey = eq(42), title = eq("Urgent"), body = eq("text"), urgent = eq(true), deleteIntent = isNull()
+            notificationKey = eq(42), title = eq("Urgent"), body = eq("text"), urgent = eq(true), deleteIntent = isNull(), alarmAction = isNull()
         )
     }
 
@@ -123,7 +124,7 @@ class AndroidSystemNotificationPlatformTest {
 
         sut.show(notification(NotificationLevel.NORMAL), "Info")
 
-        verify(alarmNotificationManager, never()).postSilentAlarmNotification(any(), any(), any(), any(), anyOrNull())
+        verify(alarmNotificationManager, never()).postSilentAlarmNotification(any(), any(), any(), any(), anyOrNull(), anyOrNull())
     }
 
     @Test
@@ -133,7 +134,7 @@ class AndroidSystemNotificationPlatformTest {
 
         sut.show(notification(NotificationLevel.NORMAL, actions = listOf(mock())), "Info")
 
-        verify(alarmNotificationManager, never()).postSilentAlarmNotification(any(), any(), any(), any(), anyOrNull())
+        verify(alarmNotificationManager, never()).postSilentAlarmNotification(any(), any(), any(), any(), anyOrNull(), anyOrNull())
     }
 
     @Test
@@ -144,7 +145,7 @@ class AndroidSystemNotificationPlatformTest {
 
         sut.show(notification(NotificationLevel.URGENT), "Urgent")
 
-        verify(alarmNotificationManager, never()).postSilentAlarmNotification(any(), any(), any(), any(), anyOrNull())
+        verify(alarmNotificationManager, never()).postSilentAlarmNotification(any(), any(), any(), any(), anyOrNull(), anyOrNull())
     }
 
     @Test

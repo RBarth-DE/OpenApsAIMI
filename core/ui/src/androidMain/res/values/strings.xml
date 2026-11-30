@@ -1436,4 +1436,5 @@
     <string name="autoisf_btn_advisor">Advisor</string>
     <string name="scene_editor_reason">Reason</string>
     <string name="scene_time_remaining">%1$s remaining</string>
+    <string name="basal_shortname" comment="Short label for Basal, used in graph labels">BAS</string>
 </resources>
