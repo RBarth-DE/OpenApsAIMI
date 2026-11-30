@@ -74,8 +74,8 @@ class InsulinManagementViewModel(
     private val profileRepository: ProfileRepository,
     private val config: Config,
     private val batchExecutor: BatchExecutor,
-    // Unqualified: @ApplicationScope is a javax qualifier and cannot appear in commonMain. The graph
-    // binds the same instance under both names.
+    // Unqualified: the graph binds the one application scope with and without @ApplicationScope
+    // (AppCoroutineBindings), so this is the same instance.
     private val appScope: CoroutineScope
 ) : ViewModel() {
 
@@ -130,7 +130,7 @@ class InsulinManagementViewModel(
             val currentIndex = (if (reload) insulinManager.insulinIndex(activeICfg) else targetIndex ?: uiState.value.currentCardIndex)
                 .coerceIn(0, (insulins.size - 1).coerceAtLeast(0))
             val currentICfg = insulins.getOrNull(currentIndex)
-            val template = currentICfg?.let { cfg -> resolveEditorTemplate(cfg) }
+            val template = currentICfg?.let { cfg -> InsulinType.fromPeak(cfg.insulinPeakTime) }
             val defaultNickname = template?.let { rh.gs(it.label) } ?: ""
             val editorNickname = currentICfg?.insulinNickname?.takeIf { it.isNotBlank() } ?: defaultNickname
             val autoNameEnabled = editorNickname == defaultNickname || autoName
@@ -265,7 +265,7 @@ class InsulinManagementViewModel(
     private fun applyCardSwitch(index: Int) {
         val insulins = uiState.value.insulins
         val iCfg = insulins.getOrNull(index) ?: return
-        val editorTemplate = resolveEditorTemplate(iCfg)
+        val editorTemplate = InsulinType.fromPeak(iCfg.insulinPeakTime)
         val editorNickname = iCfg.insulinNickname.takeIf { it.isNotBlank() } ?: rh.gs(editorTemplate.label)
         val defaultNickname = rh.gs(editorTemplate.label)
         val autoNameEnabled = editorNickname == defaultNickname
@@ -354,13 +354,6 @@ class InsulinManagementViewModel(
     }
 
     fun updateEditorPeak(peakMinutes: Int) {
-        // Keep inhaled identity when editing peak — fromPeak() only matches the exact
-        // OREF_INHALED_AFREZZA peak (40) and would otherwise collapse to OREF_FREE_PEAK.
-        val currentTemplate = uiState.value.editorTemplate
-        if (currentTemplate?.isInhaled == true) {
-            _uiState.update { it.copy(editorPeakMinutes = peakMinutes) }
-            return
-        }
         val editorTemplate = InsulinType.fromPeak(peakMinutes.toLong() * 60_000L)
         _uiState.update {
             it.copy(
@@ -376,14 +369,12 @@ class InsulinManagementViewModel(
         _uiState.update { it.copy(editorDiaHours = diaHours) }
     }
 
-    /** Load peak from a preset template (chips UI). Sets peak; also DIA for inhaled presets (e.g. Afrezza). */
+    /** Load peak from a preset template (chips UI). Only sets peak, not DIA. */
     fun loadPeakFromPreset(preset: InsulinType) {
-        val diaHours = preset.insulinEndTime / 3_600_000.0
         _uiState.update {
             it.copy(
                 editorTemplate = preset,
-                editorPeakMinutes = preset.iCfg.peak,
-                editorDiaHours = if (preset.isInhaled) diaHours else it.editorDiaHours,
+                editorPeakMinutes = preset.peakMinutes,
                 editorNickname = rh.gs(preset.label),
                 autoNameEnabled = true
             )
@@ -416,15 +407,12 @@ class InsulinManagementViewModel(
         editedICfg.setDia(state.editorDiaHours)
         editedICfg.setPeak(state.editorPeakMinutes)
 
-        // Validation — inhaled insulin (Afrezza) uses shorter DIA / Peak limits
-        val isInhaled = state.editorTemplate?.isInhaled == true
-        val diaRange = if (isInhaled) hardLimits.diaRangeInhaled() else hardLimits.diaRange()
-        if (editedICfg.dia !in diaRange) {
+        // Validation
+        if (editedICfg.dia !in hardLimits.diaRange()) {
             showSnackbar(rh.gs(InterfacesStrings.value_out_of_hard_limits, rh.gs(CoreUiStrings.insulin_dia), editedICfg.dia))
             return false
         }
-        val peakRange = if (isInhaled) hardLimits.peakRangeInhaled() else hardLimits.peakRange()
-        if (editedICfg.peak !in peakRange) {
+        if (editedICfg.peak !in hardLimits.peakRange()) {
             showSnackbar(rh.gs(InterfacesStrings.value_out_of_hard_limits, rh.gs(CoreUiStrings.insulin_peak), editedICfg.peak.toDouble()))
             return false
         }
@@ -459,7 +447,7 @@ class InsulinManagementViewModel(
     fun addNewInsulin() {
         val state = uiState.value
         val source = state.insulins.getOrNull(state.currentCardIndex)
-        val newICfg = source?.deepClone() ?: InsulinType.OREF_RAPID_ACTING.iCfg
+        val newICfg = source?.deepClone() ?: InsulinType.OREF_RAPID_ACTING.getICfg(rh)
         newICfg.insulinLabel = ""
         insulinManager.addNewInsulin(newICfg)
 
@@ -568,31 +556,7 @@ class InsulinManagementViewModel(
     val concentrationEnabled: Boolean
         get() = preferences.get(BooleanKey.GeneralInsulinConcentration)
 
-    fun diaRange(): ClosedFloatingPointRange<Double> {
-        val isInhaled = uiState.value.editorTemplate?.isInhaled == true
-        return if (isInhaled) hardLimits.diaRangeInhaled() else hardLimits.diaRange()
-    }
-
+    fun diaRange(): ClosedFloatingPointRange<Double> = hardLimits.diaRange()
     /** Peak limits as a Double range, because the sliders work with Double. */
-    fun peakRange(): ClosedFloatingPointRange<Double> {
-        val isInhaled = uiState.value.editorTemplate?.isInhaled == true
-        val range = if (isInhaled) hardLimits.peakRangeInhaled() else hardLimits.peakRange()
-        return range.first.toDouble()..range.last.toDouble()
-    }
-
-    /**
-     * Resolve editor template from persisted ICfg.
-     * ICfg does not store an inhaled discriminant — [InsulinType.fromPeak] only matches the
-     * exact enum peak. Edited Afrezza peaks are recovered when peak is in the inhaled range
-     * and DIA is outside regular pump limits but inside inhaled limits (same heuristic as
-     * ProfileSealed.validateSemantic).
-     */
-    private fun resolveEditorTemplate(iCfg: ICfg): InsulinType {
-        val byPeak = InsulinType.fromPeak(iCfg.insulinPeakTime)
-        if (byPeak.isInhaled) return byPeak
-        val peakOk = iCfg.peak in hardLimits.peakRangeInhaled()
-        val diaLooksInhaled = iCfg.dia !in hardLimits.diaRange() && iCfg.dia in hardLimits.diaRangeInhaled()
-        if (peakOk && diaLooksInhaled) return InsulinType.OREF_INHALED_AFREZZA
-        return byPeak
-    }
+    fun peakRange(): ClosedFloatingPointRange<Double> = hardLimits.peakRange().let { it.first.toDouble()..it.last.toDouble() }
 }

@@ -43,15 +43,12 @@ import app.aaps.core.data.time.T
 import app.aaps.core.interfaces.InterfacesStrings
 import app.aaps.core.interfaces.navigation.ElementType
 import app.aaps.core.interfaces.profile.Profile
-import app.aaps.core.objects.extensions.looksInhaled
 import app.aaps.core.ui.CoreUiStrings
+import app.aaps.core.ui.compose.AapsCard
 import app.aaps.core.ui.compose.AapsTheme
 import app.aaps.core.ui.compose.LocalDateUtil
 import app.aaps.core.ui.compose.StyledArg
 import app.aaps.core.ui.compose.ToolbarConfig
-import app.aaps.core.ui.compose.glass.GlassCard
-import app.aaps.core.ui.compose.glass.GlassColors
-import app.aaps.core.ui.compose.glass.isGlassDarkMode
 import app.aaps.core.ui.compose.dialogs.RecordRemovalDialog
 import app.aaps.core.ui.compose.icons.Ns
 import app.aaps.core.ui.compose.icons.Pump
@@ -77,7 +74,6 @@ fun BolusCarbsScreen(
     onNavigateBack: () -> Unit = { }
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val isDark = isGlassDarkMode()
 
     // Dialog state
     var showInfoBcr by remember { mutableStateOf<BCR?>(null) }
@@ -110,9 +106,7 @@ fun BolusCarbsScreen(
         Box(modifier = Modifier.fillMaxSize()) {
             ContentContainer(
                 isLoading = uiState.isLoading,
-                isEmpty = uiState.mealLinks.isEmpty(),
-                emptyIconTint = GlassColors.textMuted(isDark).copy(alpha = 0.6f),
-                emptyTextColor = GlassColors.textMuted(isDark)
+                isEmpty = uiState.mealLinks.isEmpty()
             ) {
                 val haptic = LocalHapticFeedback.current
 
@@ -121,8 +115,6 @@ fun BolusCarbsScreen(
                     getTimestamp = { it.bolusCalculatorResult?.timestamp ?: it.bolus?.timestamp ?: it.carbs?.timestamp ?: 0L },
                     getItemKey = { "b${it.bolus?.id}_c${it.carbs?.id}_bcr${it.bolusCalculatorResult?.id}" },
                     rh = viewModel.rh,
-                    headerBackgroundColor = GlassColors.screenBgTop(isDark),
-                    headerTextColor = GlassColors.skyBlue,
                     itemContent = { ml ->
                         MealLinkItem(
                             mealLink = ml,
@@ -169,7 +161,7 @@ data class MealLink(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun MealLinkItem(
+internal fun MealLinkItem(
     mealLink: MealLink,
     isRemovingMode: Boolean,
     isSelected: Boolean,
@@ -179,10 +171,8 @@ private fun MealLinkItem(
     profile: Profile?,
     showInvalidated: Boolean
 ) {
-    val isDark = isGlassDarkMode()
     val dateUtil = LocalDateUtil.current
-    GlassCard(
-        isDark = isDark,
+    AapsCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 2.dp)
@@ -256,75 +246,75 @@ private fun MealLinkItem(
                             .padding(horizontal = 8.dp, vertical = 3.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = dateUtil.timeString(bolus.timestamp),
-                            fontSize = 14.sp,
-                            color = if (bolus.timestamp > dateUtil.now()) Color(AapsTheme.generalColors.futureRecord.value) else GlassColors.textBright(isDark)
-                        )
-
-                        // Bolus amount with IOB
-                        profile?.let { _ ->
-                            val iob = bolus.iobCalc(dateUtil.now())
-                            val bolusText = if (iob.iobContrib > 0.01) {
-                                styledStringResource(
-                                    CoreUiStrings.value_with_unit,
-                                    StyledArg(stringResource(InterfacesStrings.format_insulin_units, bolus.amount)),
-                                    StyledArg(
-                                        stringResource(CoreUiStrings.value_in_parentheses, stringResource(InterfacesStrings.format_insulin_units, iob.iobContrib)),
-                                        SpanStyle(color = Color(AapsTheme.generalColors.activeInsulinText.value))
-                                    )
+                        // Only this column has a weight, so it gets the width the type and the icons leave. Before,
+                        // a long insulin label took the width first and the icons got none (#5481).
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = dateUtil.timeString(bolus.timestamp),
+                                    fontSize = 14.sp,
+                                    color = if (bolus.timestamp > dateUtil.now()) Color(AapsTheme.generalColors.futureRecord.value) else MaterialTheme.colorScheme.onSurface
                                 )
-                            } else {
-                                AnnotatedString(stringResource(InterfacesStrings.format_insulin_units, bolus.amount))
+
+                                // Bolus amount with IOB
+                                profile?.let { _ ->
+                                    val iob = bolus.iobCalc(dateUtil.now())
+                                    val bolusText = if (iob.iobContrib > 0.01) {
+                                        styledStringResource(
+                                            CoreUiStrings.value_with_unit,
+                                            StyledArg(stringResource(InterfacesStrings.format_insulin_units, bolus.amount)),
+                                            StyledArg(
+                                                stringResource(CoreUiStrings.value_in_parentheses, stringResource(InterfacesStrings.format_insulin_units, iob.iobContrib)),
+                                                SpanStyle(color = Color(AapsTheme.generalColors.activeInsulinText.value))
+                                            )
+                                        )
+                                    } else {
+                                        AnnotatedString(stringResource(InterfacesStrings.format_insulin_units, bolus.amount))
+                                    }
+
+                                    Text(
+                                        text = bolusText,
+                                        modifier = Modifier.padding(start = 10.dp),
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                } ?: run {
+                                    Text(
+                                        text = stringResource(InterfacesStrings.format_insulin_units, bolus.amount),
+                                        modifier = Modifier.padding(start = 10.dp),
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
                             }
 
-                            Text(
-                                text = bolusText,
-                                modifier = Modifier.padding(start = 10.dp),
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        } ?: run {
-                            Text(
-                                text = stringResource(InterfacesStrings.format_insulin_units, bolus.amount),
-                                modifier = Modifier.padding(start = 10.dp),
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold
-                            )
+                            // Insulin label (when different from active). The running profile owns the
+                            // authoritative iCfg; with no profile there is nothing to compare against, so
+                            // the label is shown rather than suppressed against a guessed "active".
+                            // On its own line and never cut short: its end is the concentration, the part
+                            // that matters after an insulin change.
+                            val activeLabel = profile?.iCfg?.insulinLabel
+                            if (bolus.iCfg.insulinLabel != activeLabel) {
+                                Text(
+                                    text = bolus.iCfg.insulinLabel,
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
-
-                        val isAfrezzaDose = bolus.iCfg.looksInhaled()
-
-                        // Insulin label (when different from active) — skipped for Afrezza, whose
-                        // type label already says so. The running profile owns the authoritative
-                        // iCfg; with no profile there is nothing to compare against, so the label is
-                        // shown rather than suppressed against a guessed "active".
-                        val activeLabel = profile?.iCfg?.insulinLabel
-                        if (!isAfrezzaDose && bolus.iCfg.insulinLabel != activeLabel) {
-                            Text(
-                                text = bolus.iCfg.insulinLabel,
-                                modifier = Modifier.padding(start = 4.dp),
-                                fontSize = 11.sp,
-                                color = GlassColors.textMuted(isDark)
-                            )
-                        }
-
-                        Box(modifier = Modifier.weight(1f))
 
                         // Bolus type — pre-migration text label (the legacy view showed "SMB" / "Meal Bolus" /
                         // "Prime/Fill" here; a carbs icon on a normal/correction bolus was misleading).
-                        // Afrezza is stored as BS.Type.NORMAL but is inhaled, not pump-delivered, so it
-                        // gets its own label instead of "Meal Bolus".
                         Text(
-                            text = when {
-                                isAfrezzaDose                 -> stringResource(CoreUiStrings.afrezza_type_shortname)
-                                bolus.type == BS.Type.SMB     -> stringResource(CoreUiStrings.smb_shortname)
-                                bolus.type == BS.Type.NORMAL  -> stringResource(CoreUiStrings.careportal_mealbolus)
-                                bolus.type == BS.Type.PRIMING -> stringResource(CoreUiStrings.prime_fill)
-                                else                          -> stringResource(CoreUiStrings.careportal_mealbolus)
+                            text = when (bolus.type) {
+                                BS.Type.SMB     -> stringResource(CoreUiStrings.smb_shortname)
+                                BS.Type.NORMAL  -> stringResource(CoreUiStrings.careportal_mealbolus)
+                                BS.Type.PRIMING -> stringResource(CoreUiStrings.prime_fill)
                             },
+                            modifier = Modifier.padding(start = 8.dp),
                             fontSize = 11.sp,
-                            color = GlassColors.textMuted(isDark)
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
                         )
 
                         if (bolus.ids.nightscoutId != null) {
@@ -378,40 +368,44 @@ private fun MealLinkItem(
                             .padding(horizontal = 8.dp, vertical = 3.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = dateUtil.timeString(carbs.timestamp),
-                            fontSize = 14.sp
-                        )
+                        // Only this column has a weight, so long notes can not push the icons out of the row (#5481)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = dateUtil.timeString(carbs.timestamp),
+                                    fontSize = 14.sp
+                                )
 
-                        Text(
-                            text = styledStringResource(
-                                InterfacesStrings.confirmation_line,
-                                StyledArg(stringResource(InterfacesStrings.carbs)),
-                                StyledArg(stringResource(InterfacesStrings.format_carbs, carbs.amount.toInt()), SpanStyle(fontWeight = FontWeight.Bold))
-                            ),
-                            modifier = Modifier.padding(start = 8.dp),
-                            fontSize = 14.sp
-                        )
+                                Text(
+                                    text = styledStringResource(
+                                        InterfacesStrings.confirmation_line,
+                                        StyledArg(stringResource(InterfacesStrings.carbs)),
+                                        StyledArg(stringResource(InterfacesStrings.format_carbs, carbs.amount.toInt()), SpanStyle(fontWeight = FontWeight.Bold))
+                                    ),
+                                    modifier = Modifier.padding(start = 8.dp),
+                                    fontSize = 14.sp
+                                )
 
-                        if (carbs.duration > 0) {
-                            Text(
-                                text = stringResource(CoreUiStrings.format_mins, T.msecs(carbs.duration).mins().toInt()),
-                                modifier = Modifier.padding(start = 8.dp),
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold
-                            )
+                                if (carbs.duration > 0) {
+                                    Text(
+                                        text = stringResource(CoreUiStrings.format_mins, T.msecs(carbs.duration).mins().toInt()),
+                                        modifier = Modifier.padding(start = 8.dp),
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+
+                            // On their own line, indented like the notes of a bolus
+                            carbs.notes?.takeIf { it.isNotEmpty() }?.let { notes ->
+                                Text(
+                                    text = notes,
+                                    modifier = Modifier.padding(start = 4.dp),
+                                    fontSize = 12.sp,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
                         }
-
-                        carbs.notes?.takeIf { it.isNotEmpty() }?.let { notes ->
-                            Text(
-                                text = notes,
-                                modifier = Modifier.padding(start = 8.dp),
-                                fontSize = 12.sp,
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                        }
-
-                        Box(modifier = Modifier.weight(1f))
 
                         if (carbs.ids.nightscoutId != null) {
                             Icon(
@@ -455,7 +449,7 @@ private fun MealLinkItem(
                 }
             }
 
-            // Bolus notes (carbs notes are shown inline)
+            // Bolus notes (the carbs row shows its own notes)
             mealLink.bolus?.let { bolus ->
                 bolus.notes?.takeIf { it.isNotEmpty() && mealLink.carbs == null }?.let { notes ->
                     Text(

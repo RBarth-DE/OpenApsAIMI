@@ -14,7 +14,6 @@ import kotlinx.coroutines.flow.StateFlow
  */
 enum class SeriesType {
 
-    BASAL,  // Profile + actual delivered basal step-fill on BG graph
     IOB,
     ABS_IOB,
     COB,
@@ -26,30 +25,12 @@ enum class SeriesType {
     HEART_RATE,
     STEPS,
     ACTIVITY,
-    PREDICTIONS,
-    MODES,
-    PULSE,
-    TIR,
-    BOLUS,   // SMB triangle markers on BG graph (fixed at bottom)
-
-    // AutoISF-specific series (only populated when AutoISF plugin is active)
-    IOB_THRESHOLD,  // Effective IOB threshold (insulin units, same scale as IOB)
-    FINAL_ISF,      // Final combined ISF factor
-    ACCE_ISF,       // Acceleration ISF factor
-    BG_ISF,         // BG-based ISF factor
-    PP_ISF,         // Post-prandial ISF factor
-    DURA_ISF,       // Duration ISF factor
-
-    // BOOST algorithm data panel
-    BOOST,          // DynISF | TDD | IOB | Status card (active only when BOOST is the APS)
-
-    // MealHypothesis step line (renders nothing when BOOST is not the active algorithm)
-    MHS
+    PREDICTIONS
 }
 
 /**
  * Secondary graph entry: series list + per-graph height (dp).
- * Max 5 series per graph. Height is per-graph user-adjustable.
+ * Max 2 series per graph. Height is per-graph user-adjustable.
  */
 data class SecondaryGraph(
     val series: List<SeriesType>,
@@ -59,30 +40,20 @@ data class SecondaryGraph(
 /**
  * Configuration for the overview graphs.
  *
- * Fixed graphs (not removable):
- * - BG graph: blood glucose with optional activity overlay (toggled via [bgOverlays]).
- * - IOB graph: IOB line with bolus markers, plus optional flipped basal and optional activity
- *   overlay (both toggled via [iobOverlays]).
+ * The BG graph is the only fixed graph. It shows basal, boluses, SMBs, carbs and meter values
+ * itself, with optional overlays toggled via [bgOverlays]; the treatment belt above it shows the COB
+ * failover. Every graph below it is chosen by the user, IOB and COB included, so by default there is none.
  *
- * @param bgOverlays       Overlay toggles for the BG graph (currently only [SeriesType.ACTIVITY]).
- * @param iobOverlays      Overlay toggles for the fixed IOB graph: [SeriesType.BASAL] is the
- *   flipped basal half, [SeriesType.ACTIVITY] the activity line. Default is basal on, activity
- *   off. Restore of the strip keeps whatever the user last chose here.
+ * @param bgOverlays       Overlay toggles for the BG graph ([SeriesType.ACTIVITY], [SeriesType.PREDICTIONS]).
  * @param secondaryGraphs  Ordered list of user-configurable secondary graph configurations.
- *   IOB cannot appear here (it has a dedicated fixed slot). Each graph is a List (not Set) to
- *   preserve selection order:
+ *   Each graph is a List (not Set) to preserve selection order:
  *   - list[0] = left axis (start), list[1] = right axis (end).
- *   Max 5 series per graph. FIFO: adding a 6th deselects the oldest.
+ *   Max 2 series per graph. FIFO: adding a 3rd deselects the oldest.
  */
 data class GraphConfig(
-    val bgOverlays: List<SeriesType> = listOf(SeriesType.BASAL, SeriesType.BOLUS, SeriesType.ACTIVITY),
-    val showIobGraph: Boolean = true,
-    val iobOverlays: List<SeriesType> = listOf(SeriesType.BASAL),
-    val bgHeight: Int = DEFAULT_GRAPH_HEIGHT_DP,
-    val iobHeight: Int = DEFAULT_GRAPH_HEIGHT_DP,
-    val secondaryGraphs: List<SecondaryGraph> = listOf(
-        SecondaryGraph(listOf(SeriesType.COB))
-    )
+    val bgOverlays: List<SeriesType> = listOf(SeriesType.ACTIVITY, SeriesType.PREDICTIONS),
+    val bgHeight: Int = DEFAULT_BG_GRAPH_HEIGHT_DP,
+    val secondaryGraphs: List<SecondaryGraph> = emptyList()
 ) {
 
     companion object {
@@ -90,11 +61,14 @@ data class GraphConfig(
         /** Maximum number of secondary graphs allowed */
         const val MAX_SECONDARY_GRAPHS = 5
 
-        /** Smallest graph height the user can pick, in dp (half the default) */
-        const val MIN_GRAPH_HEIGHT_DP = 50
-
-        /** Graph height a new graph starts with, in dp. The user can change it between [MIN_GRAPH_HEIGHT_DP] and [MAX_GRAPH_HEIGHT_DP] */
+        /** Default graph height in dp (minimum value — user-adjustable up to [MAX_GRAPH_HEIGHT_DP]) */
         const val DEFAULT_GRAPH_HEIGHT_DP = 100
+
+        /**
+         * Default height of the BG graph in dp. Higher than the others: its axis starts at 0 and
+         * basal sits under the low mark, so the curve needs the room.
+         */
+        const val DEFAULT_BG_GRAPH_HEIGHT_DP = 200
 
         /** Maximum graph height in dp (2.5x default) */
         const val MAX_GRAPH_HEIGHT_DP = 250

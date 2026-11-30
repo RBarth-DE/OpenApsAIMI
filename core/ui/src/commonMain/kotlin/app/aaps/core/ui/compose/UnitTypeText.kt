@@ -30,6 +30,7 @@ fun UnitType.unitLabel(): TextRef? = when (this) {
     UnitType.INSULIN_RATE                                 -> CoreUiStrings.units_insulin_rate
     UnitType.DOUBLE, UnitType.DOUBLE_2, UnitType.DOUBLE_3 -> null // generic doubles carry no unit
     UnitType.MGDL                                         -> CoreUiStrings.units_mgdl
+    UnitType.GLUCOSE_RANGE                                -> null // depends on the profile unit, see AdaptiveDoublePreferenceItem
 }
 
 /**
@@ -67,6 +68,7 @@ private fun UnitType.valueFormat(): TextRef? = when (this) {
     UnitType.DOUBLE_2     -> CoreUiStrings.units_format_double_2
     UnitType.DOUBLE_3     -> CoreUiStrings.units_format_double_3
     UnitType.MGDL         -> CoreUiStrings.units_format_mgdl
+    UnitType.GLUCOSE_RANGE -> null
 }
 
 /**
@@ -104,6 +106,7 @@ private fun UnitType.rangeFormat(): TextRef? = when (this) {
     UnitType.DOUBLE_2     -> CoreUiStrings.units_format_double_2_range
     UnitType.DOUBLE_3     -> CoreUiStrings.units_format_double_3_range
     UnitType.MGDL         -> CoreUiStrings.units_format_mgdl_range
+    UnitType.GLUCOSE_RANGE -> null
 }
 
 /** True when this unit should be rendered as a duration ("1 h 30 min") rather than a plain number. */

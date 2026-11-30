@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import app.aaps.core.data.model.RM
+import app.aaps.core.interfaces.overview.graph.TbrState
 import app.aaps.core.ui.compose.preference.PreferenceSubScreenDef
 import app.aaps.ui.compose.main.TempTargetChipState
 import app.aaps.ui.compose.testing.AapsScreenFixture
@@ -45,8 +46,10 @@ private const val WIDE = "w1280dp-h800dp"
  *  - the status card starts **collapsed** in the stacked (phone portrait) layout and **expanded** in
  *    the two wide ones. Collapsed shows an "expand" affordance and no heading; expanded shows the
  *    "Status" heading and a "collapse" affordance.
- *  - the two wide layouts carry a [LargeClock] and the stacked one does not.
+ *  - only the tablet layout carries a [LargeClock], the night display of clock and BG. The split layout
+ *    (lower than 600 dp) and the stacked one do not: there it took height the screen does not have.
  *  - the tablet layout hides the BG circle's "time ago" line, because its clock already carries one.
+ *    The split layout keeps it in the circle.
  *  - with no BG reading, the BG circle shows the "---" placeholder rather than nothing.
  *
  * Every label is read from the real resources, so a translation edit cannot make the test lie.
@@ -98,41 +101,42 @@ class OverviewScreenVariantsTest {
         val status = viewModels.awaitStatusItems()
         compose.setAapsContent(screen) {
             when (variant) {
-                // The profile and TBR chips are not parameters of the fork's screens: they are built
-                // from the chips view model, inside the chips column.
                 Variant.STACKED -> OverviewScreenStacked(
+                    profileName = PROFILE_NAME, isProfileModified = false, profileProgress = 0f,
                     tempTargetText = TT_TEXT, tempTargetState = TempTargetChipState.None,
                     tempTargetProgress = 0f, tempTargetReason = null,
                     runningMode = RM.Mode.OPEN_LOOP, runningModeText = RM_TEXT,
                     runningModeRemaining = "", runningModeProgress = 0f,
-                    smbEnabled = false, isSimpleMode = true,
+                    tbrState = TbrState.NONE, smbEnabled = false, isSimpleMode = true,
                     graphViewModel = graph, chipsViewModel = chips, manageViewModel = manage,
                     statusViewModel = status, statusLightsDef = statusLightsDef,
-                    onNavigate = {},
+                    onNavigate = {}, onTbrChipClick = {}, onIobChipClick = {},
                     paddingValues = PaddingValues(0.dp)
                 )
 
                 Variant.SPLIT   -> OverviewScreenSplit(
+                    profileName = PROFILE_NAME, isProfileModified = false, profileProgress = 0f,
                     tempTargetText = TT_TEXT, tempTargetState = TempTargetChipState.None,
                     tempTargetProgress = 0f, tempTargetReason = null,
                     runningMode = RM.Mode.OPEN_LOOP, runningModeText = RM_TEXT,
                     runningModeRemaining = "", runningModeProgress = 0f,
-                    smbEnabled = false, isSimpleMode = true,
+                    tbrState = TbrState.NONE, smbEnabled = false, isSimpleMode = true,
                     graphViewModel = graph, chipsViewModel = chips, manageViewModel = manage,
                     statusViewModel = status, statusLightsDef = statusLightsDef,
-                    onNavigate = {},
+                    onNavigate = {}, onTbrChipClick = {}, onIobChipClick = {},
                     paddingValues = PaddingValues(0.dp)
                 )
 
                 Variant.TABLET  -> OverviewScreenTablet(
+                    profileName = PROFILE_NAME, isProfileModified = false, profileProgress = 0f,
                     tempTargetText = TT_TEXT, tempTargetState = TempTargetChipState.None,
                     tempTargetProgress = 0f, tempTargetReason = null,
                     runningMode = RM.Mode.OPEN_LOOP, runningModeText = RM_TEXT,
                     runningModeRemaining = "", runningModeProgress = 0f,
-                    smbEnabled = false, isSimpleMode = true,
+                    tbrState = TbrState.NONE, smbEnabled = false, isSimpleMode = true,
                     graphViewModel = graph, chipsViewModel = chips, manageViewModel = manage,
                     statusViewModel = status, statusLightsDef = statusLightsDef,
-                    onNavigate = {},
+                    onNavigate = {}, onTbrChipClick = {}, onIobChipClick = {},
                     paddingValues = PaddingValues(0.dp)
                 )
             }
@@ -191,11 +195,14 @@ class OverviewScreenVariantsTest {
 
     @Test
     @Config(qualifiers = WIDE)
-    fun `split layout shows the clock with the age of the BG reading`() {
+    fun `split layout has no large clock`() {
         viewModels.withBg()
         setScreen(Variant.SPLIT)
 
-        compose.onNodeWithText(clockText).assertIsDisplayed()
+        // The BG circle shows the age, see `split layout keeps the BG time ago line`, and the time is in the
+        // status bar
+        compose.onNodeWithText(OverviewViewModelFixture.CLOCK_TIME).assertDoesNotExist()
+        compose.onNodeWithText(clockText).assertDoesNotExist()
     }
 
     @Test
@@ -240,6 +247,7 @@ class OverviewScreenVariantsTest {
 
     companion object {
 
+        private const val PROFILE_NAME = "Profile A"
         private const val TT_TEXT = "100"
         private const val RM_TEXT = "Open Loop"
         private const val NO_BG_PLACEHOLDER = "---"

@@ -79,33 +79,21 @@ class NotificationReaderPlugin(
      */
     private fun loadPackageConfig(): PackageConfig {
         return try {
-            val bundledJson = context.assets.open(PACKAGE_CONFIG_ASSET).bufferedReader().use { it.readText() }
-            val bundled = PackageConfig.fromJson(bundledJson)
-            val storedRaw = preferences.get(StringNonKey.NotificationReaderPackages)
-            val effective = when {
-                storedRaw.isEmpty() -> {
-                    preferences.put(StringNonKey.NotificationReaderPackages, bundledJson)
-                    bundled
-                }
-                else -> {
-                    val stored = runCatching { PackageConfig.fromJson(storedRaw) }.getOrElse { ex ->
-                        aapsLogger.warn(LTag.BGSOURCE, "Corrupt notification reader package JSON in preferences; resetting from asset", ex)
-                        preferences.put(StringNonKey.NotificationReaderPackages, bundledJson)
-                        bundled
-                    }
-                    if (bundled.version > stored.version) {
-                        aapsLogger.info(
-                            LTag.BGSOURCE,
-                            "Notification reader packages upgraded from asset: v${stored.version} → v${bundled.version}"
-                        )
-                        preferences.put(StringNonKey.NotificationReaderPackages, bundledJson)
-                        bundled
-                    } else {
-                        stored
-                    }
-                }
+            val stored = preferences.get(StringNonKey.NotificationReaderPackages)
+            val storedConfig = stored.takeIf { it.isNotEmpty() }?.let { runCatching { PackageConfig.fromJson(it) }.getOrNull() }
+            val asset = try {
+                context.assets.open(PACKAGE_CONFIG_ASSET).bufferedReader().use { it.readText() }
+            } catch (e: Exception) {
+                if (storedConfig != null) return storedConfig
+                throw e
             }
-            effective
+            val assetConfig = PackageConfig.fromJson(asset)
+            if (storedConfig != null && storedConfig.version >= assetConfig.version) {
+                storedConfig
+            } else {
+                preferences.put(StringNonKey.NotificationReaderPackages, asset)
+                assetConfig
+            }
         } catch (e: Exception) {
             aapsLogger.error(LTag.BGSOURCE, "Failed to load package config", e)
             PackageConfig(0, emptySet(), emptyMap(), emptyMap())

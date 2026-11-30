@@ -184,6 +184,8 @@ import app.aaps.ui.compose.configuration.ConfigurationViewModel
 import app.aaps.ui.compose.fillDialog.FillPreselect
 import app.aaps.ui.compose.insulinManagement.InsulinManagementViewModel
 import app.aaps.ui.compose.loopSheet.LoopActionViewModel
+import app.aaps.ui.compose.main.AppLockGate
+import app.aaps.ui.compose.main.AppLockState
 import app.aaps.ui.compose.main.MainScreen
 import app.aaps.ui.compose.main.MainViewModel
 import app.aaps.ui.compose.maintenance.ImportViewModel
@@ -463,10 +465,6 @@ class ComposeMainActivity : MetroAppCompatActivity() {
             // The biometric prompt is the only platform-specific part of protection. The host used
             // to be handed the activity; it captures it here instead, which is what let the host
             // itself move to commonMain.
-            showBiometric = { title, onGranted, onCancelled, onDenied ->
-                if (activity != null) BiometricCheck.biometricPrompt(activity, title, rxBus, onGranted, onCancelled, onDenied, passwordCheck)
-                else onCancelled()
-            },
             showBiometricSimple = { title, onSuccess, onFallback, onCancel ->
                 if (activity != null) BiometricCheck.biometricPromptSimple(activity, title, rxBus, onSuccess, onFallback, onCancel)
                 else onFallback()
@@ -513,36 +511,6 @@ class ComposeMainActivity : MetroAppCompatActivity() {
         // The first-run setup wizard used to be opened here, which is why only Android ever offered
         // it. It is in `AapsAppRoot` now, so desktop and iOS get it too; this shell only says when to
         // keep it shut - see `suppressSetupWizard` where AapsAppRoot is called below.
-
-        // Protection dialog host - handles all protection requests
-        ProtectionHost(
-            protectionCheck = protectionCheck,
-            preferences = preferences,
-            checkPassword = cryptoUtil::checkPassword,
-            // Neither lambda takes the Activity any more: the host is shared code now, so it has no
-            // Activity to hand over. This screen is the Activity, so it fills that in itself.
-            showBiometric = { title, onGranted, onCancelled, onDenied ->
-                BiometricCheck.biometricPrompt(
-                    activity = this@ComposeMainActivity,
-                    title = title,
-                    rxBus = rxBus,
-                    ok = Runnable { onGranted() },
-                    cancel = Runnable { onCancelled() },
-                    fail = Runnable { onDenied() },
-                    passwordCheck = passwordCheck
-                )
-            },
-            showBiometricSimple = { title, onSuccess, onFallback, onCancel ->
-                BiometricCheck.biometricPromptSimple(
-                    activity = this@ComposeMainActivity,
-                    title = title,
-                    rxBus = rxBus,
-                    onSuccess = Runnable { onSuccess() },
-                    onFallback = Runnable { onFallback() },
-                    onCancel = Runnable { onCancel() }
-                )
-            }
-        )
 
         // Permissions bottom sheet
         val permState by permissionsViewModel.uiState.collectAsStateWithLifecycle()
@@ -635,7 +603,8 @@ class ComposeMainActivity : MetroAppCompatActivity() {
             }
         }
 
-        if (permState.showSheet) {
+        // A sheet is a window of its own, so the lock cover cannot hide it
+        if (permState.showSheet && appLock.value == AppLockState.OPEN) {
             PermissionsSheet(
                 items = permState.items,
                 snackbarHostState = snackbarHostState,
@@ -644,6 +613,17 @@ class ComposeMainActivity : MetroAppCompatActivity() {
             )
         }
 
+        AppLockGate(
+            state = appLock.value,
+            refusedMessage = stringResource(R.string.authorizationfailed),
+            onRefused = { finish() }
+        ) {
+            AppNavHost(navController)
+        }
+    }
+
+    @Composable
+    private fun AppNavHost(navController: NavHostController) {
         val state by mainViewModel.uiState.collectAsStateWithLifecycle()
         val bolusState by bolusProgressData.state.collectAsStateWithLifecycle()
 
@@ -659,7 +639,8 @@ class ComposeMainActivity : MetroAppCompatActivity() {
 
         NavHost(
             navController = navController,
-            startDestination = AppRoute.Main.route
+            startDestination = AppRoute.Main.route,
+            modifier = Modifier.background(MaterialTheme.colorScheme.background)
         ) {
             composable(AppRoute.Main.route) {
                 val searchState by searchViewModel.uiState.collectAsStateWithLifecycle()
@@ -714,18 +695,6 @@ class ComposeMainActivity : MetroAppCompatActivity() {
                         uiInteraction.runAlarm(comment, title, AlarmSound.BOLUS_ERROR)
                     },
                 )
-
-                // Authorization failed dialog
-                if (state.showAuthFailedDialog) {
-                    OkDialog(
-                        title = "",
-                        message = stringResource(R.string.authorizationfailed),
-                        onDismiss = {
-                            mainViewModel.setShowAuthFailedDialog(false)
-                            finish()
-                        }
-                    )
-                }
 
                 val pumpRefresh by pumpCommunicationStatus.refreshTrigger.collectAsStateWithLifecycle()
 
@@ -811,7 +780,7 @@ class ComposeMainActivity : MetroAppCompatActivity() {
                     onNotificationActionClick = { notification ->
                         handleNotificationAction(notification.id, navController)
                     },
-                    autoShowNotificationSheet = _autoShowNotifications.value,
+                    autoShowNotificationSheet = _autoShowNotifications.value && appLock.value == AppLockState.OPEN,
                     onAutoShowConsumed = { _autoShowNotifications.value = false },
                     pumpSetupPlugin = pumpSetupPlugin,
                     bgSetupPlugin = bgSetupPlugin,
@@ -957,6 +926,9 @@ class ComposeMainActivity : MetroAppCompatActivity() {
 
     private var isProtectionCheckActive = false
 
+    /** Starts covered, so nothing is readable in the frames before the first check. */
+    private val appLock = mutableStateOf(AppLockState.CHECKING)
+
     private fun refreshOnResume() {
         manageViewModel.refreshState()
         permissionsViewModel.refresh()
@@ -965,11 +937,11 @@ class ComposeMainActivity : MetroAppCompatActivity() {
         }
         if (!isProtectionCheckActive) {
             isProtectionCheckActive = true
+            // Covered before asking, or the app is readable behind the prompt
+            appLock.value = AppLockState.CHECKING
             protectionCheck.requestProtection(ProtectionCheck.Protection.APPLICATION) { result ->
                 isProtectionCheckActive = false
-                if (result != ProtectionResult.GRANTED) {
-                    mainViewModel.setShowAuthFailedDialog(true)
-                }
+                appLock.value = if (result == ProtectionResult.GRANTED) AppLockState.OPEN else AppLockState.REFUSED
             }
         }
     }

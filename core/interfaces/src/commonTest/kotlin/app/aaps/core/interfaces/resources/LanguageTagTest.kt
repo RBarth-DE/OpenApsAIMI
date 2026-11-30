@@ -55,6 +55,7 @@ class LanguageTagTest {
     fun `a plain language code passes through`() {
         assertEquals("cs", LanguageTag.of("cs"))
         assertEquals("de", LanguageTag.of("de"))
+        assertEquals("he", LanguageTag.of("he"))
     }
 
     /**

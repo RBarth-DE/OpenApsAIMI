@@ -157,6 +157,11 @@
       "intervalMinutes": 5
     },
     {
+      "package": "com.senseonics.eversense365.ous",
+      "sensor": "Eversense",
+      "intervalMinutes": 5
+    },
+    {
       "package": "com.microtechmd.cgms.uk",
       "sensor": "GlucoRx Aidex",
       "intervalMinutes": 5

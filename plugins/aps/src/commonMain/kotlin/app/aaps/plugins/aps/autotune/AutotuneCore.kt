@@ -1,26 +1,26 @@
 package app.aaps.plugins.aps.autotune
 
 import app.aaps.core.data.model.ICfg
+import app.aaps.core.data.time.SystemTimeZone
 import app.aaps.core.interfaces.utils.Round
 import app.aaps.core.keys.DoubleKey
 import app.aaps.core.keys.interfaces.Preferences
 import app.aaps.core.utils.Percentile
 import app.aaps.plugins.aps.autotune.data.ATProfile
 import app.aaps.plugins.aps.autotune.data.PreppedGlucose
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
-import kotlin.time.Instant
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import java.util.Calendar
+import kotlinx.datetime.toLocalDateTime
 import kotlin.math.max
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 @SingleIn(AppScope::class)
 @Inject
 class AutotuneCore(
     private val preferences: Preferences,
-    private val autotuneLog: AutotuneLog
+    private val autotuneFS: AutotuneFS
 ) {
 
     fun tuneAllTheThings(preppedGlucose: PreppedGlucose, previousAutotune: ATProfile, pumpProfile: ATProfile): ATProfile {
@@ -178,11 +178,14 @@ class AutotuneCore(
         for (hour in 0..23) {
             var deviations = 0.0
             for (i in basalGlucose.indices) {
-                if (basalGlucose[i].date == 0L) log("Could not determine last BG time")
-                // The `Calendar` this replaced read the current hour when the date was missing. A
-                // datum without a date carries no deviation either, so it added nothing then and
-                // adds nothing now, and the hour of the epoch is not worth a second code path.
-                val myHour = Instant.fromEpochMilliseconds(basalGlucose[i].date).toLocalDateTime(TimeZone.currentSystemDefault()).hour
+                // A value without a time counts for the hour of now, as it did with Calendar.getInstance().
+                val bgTime = if (basalGlucose[i].date != 0L) basalGlucose[i].date
+                else {
+                    log("Could not determine last BG time")
+                    Clock.System.now().toEpochMilliseconds()
+                }
+                val myHour = Instant.fromEpochMilliseconds(bgTime).toLocalDateTime(SystemTimeZone.current()).hour
+                //val myHour = BGTime!!.hours
                 if (hour == myHour) {
                     //log.debug(basalGlucose[i].deviation);
                     deviations += basalGlucose[i].deviation
@@ -409,6 +412,12 @@ class AutotuneCore(
             bGIs.add(bgi)
             val avgDelta = isfGlucose[i].avgDelta
             avgDeltas.add(avgDelta)
+            // A point with no insulin effect (BGI 0) says nothing about ISF, and deviation / 0 is NaN or infinite. Such
+            // points come from AutotunePrep: an hour with a basal of 0 and no insulin acting, and the UAM or CSF points it
+            // adds to the ISF data when too many points are meals. The JS divides anyway. Here the NaN made Round.roundTo
+            // throw and crashed the app (Crashlytics, 2026-11), and an infinite ratio moved the median. So only points
+            // with insulin acting give a ratio, and only they are counted.
+            if (bgi == 0.0) continue
             val ratio = 1 + deviation / bgi
             //log.debug("Deviation:",deviation,"BGI:",BGI,"avgDelta:",avgDelta,"ratio:",ratio);
             ratios.add(ratio)
@@ -424,7 +433,7 @@ class AutotuneCore(
         var fullNewISF = isf
         if (count < 10) {
             // leave isf unchanged if fewer than 5 isf data points
-            log("Only found " + isfGlucose.size + " ISF data points, leaving ISF unchanged at " + isf)
+            log("Only found $count ISF data points, leaving ISF unchanged at $isf")
         } else {
             // calculate what adjustments to isf would have been necessary to bring median deviation to zero
             fullNewISF = isf * p50ratios
@@ -495,6 +504,6 @@ class AutotuneCore(
     }
 
     private fun log(message: String) {
-        autotuneLog.atLog("[Core] $message")
+        autotuneFS.atLog("[Core] $message")
     }
 }

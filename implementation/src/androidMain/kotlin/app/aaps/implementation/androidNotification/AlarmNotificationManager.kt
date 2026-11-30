@@ -580,6 +580,7 @@ class AlarmNotificationManager(
      * Tracked in [activeSoundKeys], so [cancelSoundAlarm] / [cancelAlarm] clear it.
      * @param notificationKey unique-per-AAPS-notification identifier (the `AapsNotification.instanceKey`)
      * @param urgent          true for URGENT-level alerts (stronger vibration)
+     * @param deleteIntent    broadcast fired when the user swipes the notification away (Android 14+ allows swiping ongoing notifications), or null to ignore swipes
      * @param alarmAction     optional extra action button declared by the alarm (see [addAlarmAction])
      */
     fun postSilentAlarmNotification(
@@ -587,6 +588,7 @@ class AlarmNotificationManager(
         title: String,
         body: String,
         urgent: Boolean,
+        deleteIntent: PendingIntent? = null,
         alarmAction: AlarmAction? = null
     ) {
         ensureChannels()
@@ -601,11 +603,7 @@ class AlarmNotificationManager(
             .setOngoing(true)
             .setAutoCancel(false)
             .setContentIntent(notificationHolderProvider().openAppIntent())
-        if (urgent) {
-            builder.setVibrate(longArrayOf(1000, 1000, 1000, 1000))
-        } else {
-            builder.setVibrate(longArrayOf(0, 100, 50, 100, 50))
-        }
+            .setDeleteIntent(deleteIntent)
         addAlarmAction(builder, alarmAction)
 
         val systemId = SOUND_ID_OFFSET + notificationKey

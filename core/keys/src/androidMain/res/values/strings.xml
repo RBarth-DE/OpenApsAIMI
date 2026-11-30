@@ -1,35 +1,13 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- General preferences -->
     <string name="pref_title_simple_mode">Simple mode</string>
-    <string name="pref_title_low_end_stability_mode">Low-end device stability mode</string>
     <string name="pref_title_insulin_concentration">Insulin concentration support</string>
     <string name="pref_summary_insulin_concentration">Enable support for different insulin concentrations (U50, U200, etc.)</string>
 
+    <!-- Overview preferences -->
     <string name="pref_title_keep_screen_on">Keep screen on</string>
-    <string name="pref_summary_keep_screen_on">Prevent Android to turn screen off. It will consume lot of energy when not plugged to power outlet.</string>
-    <string name="pref_title_overview_glass_look">Glass look for overview dashboard</string>
-    <string name="pref_summary_overview_glass_look">Show the overview home with glass cards and a gradient background. Does not change the glass dashboard skin.</string>
-    <string name="pref_title_overview_use_dashboard_layout">Use dashboard as home</string>
-    <string name="pref_summary_overview_use_dashboard_layout">Use the AIMI hybrid dashboard as the main home content. In the modern (Compose) UI, search, Manage and the bottom bar stay available; in classic UI this switches the Home tab between dashboard and legacy overview.</string>
-    <string name="pref_title_overview_show_hybrid_aimi_pulse">Show last AIMI run on dashboard</string>
-    <string name="pref_summary_overview_show_hybrid_aimi_pulse">When enabled, shows the summary card under the glucose ring (last loop, SMB, etc.). Off by default to leave more room for the graph.</string>
-    <string name="pref_title_overview_dashboard_extended_metrics">Dashboard: extended metrics</string>
-    <string name="pref_summary_overview_dashboard_extended_metrics">Full two-column stats and AIMI trajectory strip. Off = compact row (steps, IOB, heart rate, TBR).</string>
-    <string name="prefs_vico_chart_appearance_title">Home graph (Vico) appearance</string>
-    <string name="pref_title_vico_bg_reading_tint">BG reading dot color</string>
-    <string name="pref_summary_vico_bg_reading_tint">Tint for discrete CGM dots on the main glucose chart. Range-colored bucketed points are unchanged.</string>
-    <string name="pref_title_vico_chart_backdrop">Chart background style</string>
-    <string name="pref_summary_vico_chart_backdrop">Background wash behind the dashboard / overview glucose chart.</string>
-    <string name="pref_vico_tint_theme">Theme default</string>
-    <string name="pref_vico_tint_mauve">Mauve</string>
-    <string name="pref_vico_tint_ocean">Ocean</string>
-    <string name="pref_vico_tint_amber">Amber</string>
-    <string name="pref_vico_tint_rose">Rose</string>
-    <string name="pref_vico_backdrop_theme">Theme default</string>
-    <string name="pref_vico_backdrop_deep">Deep</string>
-    <string name="pref_vico_backdrop_warm">Warm</string>
-    <string name="pref_vico_backdrop_cool">Cool</string>
-    <string name="pref_vico_backdrop_muted">Muted</string>
+    <string name="pref_summary_keep_screen_on">Prevent Android from turning the screen off. It will consume a lot of energy when not plugged in to a power outlet.</string>
     <string name="pref_title_show_treatment_button">Show treatment button</string>
     <string name="pref_title_show_wizard_button">Show wizard button</string>
     <string name="pref_title_show_insulin_button">Show insulin button</string>
@@ -46,40 +24,25 @@
     <string name="pref_title_use_super_bolus">Use super bolus</string>
     <string name="pref_summary_use_super_bolus">Enable super bolus feature which borrows insulin from basal for immediate delivery.</string>
 
+    <!-- Pump preferences -->
     <string name="pref_title_bt_watchdog">BT Watchdog</string>
     <string name="pref_summary_bt_watchdog">Switches off the phone\'s bluetooth for one second if no connection to the pump is possible. This may help on some phones where the bluetooth stack freezes.</string>
 
+    <!-- Alert preferences -->
     <string name="pref_title_alert_missed_bg_reading">Alert if no BG data is received</string>
     <string name="pref_title_alert_pump_unreachable">Alert if pump is unreachable</string>
     <string name="pref_title_alert_carbs_required">Alert on carbs required</string>
     <string name="pref_title_alert_urgent_as_android_notification">Raise urgent alarms as Android notifications</string>
     <string name="pref_title_alert_increase_volume">Gradually increase notification volume</string>
-    <string name="pref_title_alert_sound_low_glucose">Sound of low glucose alarms</string>
-    <string name="pref_title_alert_sound_other_alarms">Sound of other urgent alarms</string>
-    <string name="pref_summary_alert_sound">The AAPS sound, or a softer melody if loud sounds are hard for you. If a melody cannot be played, the AAPS sound is used.</string>
-    <string name="alert_sound_default">AAPS sound</string>
-    <string name="alert_sound_soft_chime" comment="Name of a soft alarm melody: four light rising bell notes">Soft chime</string>
-    <string name="alert_sound_warm_bells" comment="Name of a soft alarm melody: three low bells with a long ring">Warm bells</string>
-    <string name="alert_sound_marimba" comment="Name of a soft alarm melody: short wooden notes, like the marimba instrument">Marimba</string>
-    <string name="alert_sound_gentle_pulse" comment="Name of a soft alarm melody: one soft tone that pulses slowly">Gentle pulse</string>
     <string name="pref_title_alert_override_dnd">Override Do Not Disturb mode</string>
     <string name="pref_summary_alert_override_dnd">On: alarms ring even when the phone is silent or in Do Not Disturb. Off: alarms do not ring then. In Do Not Disturb they only vibrate.</string>
-    <string name="pref_title_alert_hypo">Alert on low glucose</string>
-    <string name="pref_summary_alert_hypo">Sound an alarm when glucose is at or below the low threshold.</string>
-    <string name="pref_title_alert_hypo_threshold">Low glucose alarm threshold</string>
-    <string name="pref_title_alert_hyper">Alert on high glucose</string>
-    <string name="pref_summary_alert_hyper">Notify when glucose is at or above the high threshold.</string>
-    <string name="pref_title_alert_hyper_threshold">High glucose alarm threshold</string>
-    <string name="pref_title_alert_rapid_fall">Alert on rapid fall</string>
-    <string name="pref_summary_alert_rapid_fall">Sound an alarm when glucose drops by at least the configured amount within the configured time window.</string>
-    <string name="pref_title_alert_rapid_fall_drop">Rapid fall drop threshold</string>
-    <string name="pref_title_alert_rapid_fall_window">Rapid fall time window</string>
 
     <!-- BG Source preferences -->
     <string name="pref_title_bg_source_upload_to_ns">Upload BG data to NS</string>
     <string name="pref_title_bg_source_create_sensor_change">Log sensor change</string>
     <string name="pref_summary_bg_source_create_sensor_change">Create sensor change therapy event when sensor is inserted.</string>
 
+    <!-- APS preferences -->
     <string name="pref_title_aps_use_dynamic_sensitivity">Use dynamic sensitivity</string>
     <string name="pref_summary_aps_use_dynamic_sensitivity">Use DynamicISF for sensitivity adjustment instead of Autosens.</string>
     <string name="pref_title_aps_use_autosens">Use Autosens</string>
@@ -116,9 +79,11 @@
     <string name="pref_title_aps_smb_on_even_target">Enable SMB on even target</string>
     <string name="pref_summary_aps_smb_on_even_target">Alternative activation of SMB always based on target glucose value.</string>
 
+    <!-- Maintenance preferences -->
     <string name="pref_title_maintenance_enable_fabric">Enable Fabric crash reporting</string>
     <string name="pref_title_maintenance_enable_export_automation">Enable automated settings export</string>
 
+    <!-- Autotune preferences -->
     <string name="pref_title_autotune_auto_switch_profile">Auto switch profile</string>
     <string name="pref_summary_autotune_auto_switch_profile">Automatically switch to the Autotune-generated profile after calculation.</string>
     <string name="pref_title_autotune_categorize_uam_as_basal">Categorize UAM as basal</string>
@@ -128,18 +93,17 @@
     <string name="pref_summary_autotune_circadian_ic_isf">Apply circadian variation to IC and ISF in Autotune calculations.</string>
     <string name="pref_title_autotune_additional_log">Additional logging</string>
 
+    <!-- SMS preferences -->
     <string name="pref_title_sms_allow_remote_commands">Allow remote commands via SMS</string>
     <string name="pref_title_sms_report_pump_unreachable">Report pump unreachable via SMS</string>
     <string name="pref_summary_sms_report_pump_unreachable">Send SMS notification when pump becomes unreachable.</string>
 
+    <!-- Virtual pump preferences -->
     <string name="pref_title_virtual_pump_status_upload">Upload pump status to NS</string>
 
+    <!-- NS Client preferences -->
     <string name="pref_title_ns_upload_data">Upload data to NS</string>
     <string name="pref_summary_ns_upload_data">Upload treatments, temp basals, and other data to Nightscout.</string>
-    <string name="pref_title_ns_upload_heart_rate">Upload heart rate</string>
-    <string name="pref_summary_ns_upload_heart_rate">Send heart rate samples to Nightscout as activity records.</string>
-    <string name="pref_title_ns_upload_steps">Upload steps</string>
-    <string name="pref_summary_ns_upload_steps">Send step counts from the Garmin watch to Nightscout as activity records.</string>
     <string name="pref_title_ns_receive_cgm">Receive CGM data from NS</string>
     <string name="pref_summary_ns_receive_cgm">Accept CGM readings from Nightscout.</string>
     <string name="pref_title_ns_receive_profile_store">Receive profile store from NS</string>
@@ -174,15 +138,18 @@
     <string name="pref_title_ns_allow_client_control">Allow client control</string>
     <string name="pref_summary_ns_allow_client_control">Let paired client devices send signed commands (e.g. start/stop scenes) over Nightscout. This also turns on hardened mode: changes made directly in Nightscout are not taken any more.</string>
 
+    <!-- OpenHumans preferences -->
     <string name="pref_title_openhumans_wifi_only">WiFi only</string>
     <string name="pref_title_openhumans_charging_only">Charging only</string>
 
+    <!-- xDrip preferences -->
     <string name="pref_title_xdrip_send_status">Send status to xDrip+</string>
     <string name="pref_title_xdrip_send_detailed_iob">Send detailed IOB</string>
     <string name="pref_summary_xdrip_send_detailed_iob">Send detailed IOB information to xDrip+ for display on watch faces.</string>
     <string name="pref_title_xdrip_send_bgi">Show BGI</string>
     <string name="pref_summary_xdrip_send_bgi">Show Blood Glucose Impact in xDrip+ status line.</string>
 
+    <!-- Wear preferences -->
     <string name="pref_title_wear_control">Wear control</string>
     <string name="pref_summary_wear_control">Control AAPS from Android Wear watch.</string>
     <string name="pref_title_wear_wizard_bg">Include BG in wizard</string>
@@ -200,12 +167,10 @@
     <string name="pref_summary_wear_broadcast_data">Broadcast AAPS data to 3rd party watch apps via intent.</string>
 
     <!-- Site rotation preferences -->
-    <string name="pref_title_wizard_calculation_visible">Show wizard calculation</string>
-    <string name="pref_title_wizard_correction_percent">Use correction percent</string>
-
     <string name="pref_title_site_rotation_manage_pump">Manage pump site rotation</string>
     <string name="pref_title_site_rotation_manage_cgm">Manage CGM site rotation</string>
 
+    <!-- IntKey: Overview preferences -->
     <string name="pref_title_carbs_button_increment_1">Carbs button increment 1</string>
     <string name="pref_title_carbs_button_increment_2">Carbs button increment 2</string>
     <string name="pref_title_carbs_button_increment_3">Carbs button increment 3</string>
@@ -227,8 +192,9 @@
     <string name="pref_title_bolus_percentage">Bolus percentage</string>
     <string name="deliverpartofboluswizard">Apply this value to BG and carbs correction in bolus wizard\'s result</string>
     <string name="pref_title_reset_bolus_percentage_time">Reset bolus percentage time</string>
-    <string name="deliver_part_of_boluswizard_reset_time">Deliver full bolus (100%) if glycemia is older than</string>
+    <string name="deliver_part_of_boluswizard_reset_time">Deliver full bolus (100%) if the BG reading is older than</string>
 
+    <!-- IntKey: Protection preferences -->
     <string name="pref_title_protection_timeout">Protection timeout</string>
     <string name="pref_title_protection_type_application">Level 0: Application protection</string>
     <string name="pref_summary_protection_type_application">App launch and when returning to the app. Independent from other levels</string>
@@ -236,18 +202,21 @@
     <string name="pref_summary_protection_type_bolus">Treatments, profile activation. Requires Level 2</string>
     <string name="pref_title_protection_type_settings">Level 2: Settings protection</string>
     <string name="pref_summary_protection_type_settings">Editing profiles, preferences</string>
-
+    <!-- Protection type entries (canonical location - also used by core/ui) -->
     <string name="noprotection">No protection</string>
     <string name="biometric">Biometric</string>
     <string name="master_password">Master password</string>
     <string name="custom_password">Custom password</string>
     <string name="custom_pin">Custom PIN</string>
 
+    <!-- IntKey: Safety preferences -->
     <string name="pref_title_max_carbs">Maximum carbs allowed</string>
 
+    <!-- IntKey: Loop preferences -->
     <string name="pref_title_open_mode_min_change">Open mode minimum change</string>
     <string name="loop_open_mode_min_change_summary" formatted="false">Open Loop will popup new change request only if change is bigger than this value in %. Default value is 20%</string>
 
+    <!-- IntKey: APS preferences -->
     <string name="pref_title_smb_frequency">SMB interval</string>
     <string name="pref_title_smb_max_minutes">Max minutes of basal to limit SMB</string>
     <string name="pref_title_uam_smb_max_minutes">UAM max minutes of basal to limit SMB</string>
@@ -263,64 +232,52 @@
     <string name="pref_title_autosens_period">Autosens period</string>
     <string name="openapsama_autosens_period_summary">Amount of hours in the past for sensitivity detection (carbs absorption time is excluded)</string>
 
+    <!-- IntKey: Maintenance preferences -->
     <string name="pref_title_logs_amount">Number of logs to send</string>
 
+    <!-- IntKey: Alert preferences -->
     <string name="pref_title_stale_data_threshold">Stale data threshold</string>
     <string name="pref_title_pump_unreachable_threshold">Pump unreachable threshold</string>
 
+    <!-- IntKey: Insulin preferences -->
+
+    <!-- IntKey: Autotune preferences -->
     <string name="pref_title_autotune_days">Default tune days</string>
     <string name="autotune_default_tune_days_summary">Default number of days of data to be processed by Autotune (up to 30)</string>
 
+    <!-- IntKey: SMS preferences -->
     <string name="pref_title_sms_remote_bolus_distance">Remote bolus min distance</string>
 
+    <!-- IntKey: BG Source preferences -->
     <string name="pref_title_random_bg_interval">Random BG interval</string>
     <string name="pref_title_random_bg_randomize">Randomize BG data</string>
     <string name="pref_summary_random_bg_randomize">Add noise, jitter timestamps, randomize trend arrows, and emit occasional random carbs. Disable for a clean deterministic sine wave with the trend arrow derived from the sine slope.</string>
 
+    <!-- IntKey: NS Client preferences -->
     <string name="pref_title_alarm_stale_data">Stale data alarm threshold</string>
     <string name="pref_title_urgent_alarm_stale_data">Urgent stale data alarm threshold</string>
 
+    <!-- IntKey: Site rotation preferences -->
     <string name="pref_title_site_rotation_profile">User profile for site rotation</string>
     <!-- Body-type choices for the site-rotation user profile (man / woman / child body silhouette) -->
     <string name="site_rotation_profile_man">Man</string>
     <string name="site_rotation_profile_woman">Woman</string>
     <string name="site_rotation_profile_child">Child</string>
 
+    <!-- StringKey: General preferences -->
     <string name="pref_title_units">Units</string>
 
     <!-- Formatted unit strings with value only -->
-    <!-- Formatted unit strings with value and range -->    <string name="pref_title_language">Language</string>
+
+    <!-- Formatted unit strings with value and range -->
     <string name="lang_default">System default</string>
-    <string name="lang_en">English</string>
-    <string name="lang_af">Afrikaans</string>
-    <string name="lang_bg">Bulgarian</string>
-    <string name="lang_cs">Czech</string>
-    <string name="lang_de">German</string>
-    <string name="lang_dk">Danish</string>
-    <string name="lang_fr">French</string>
-    <string name="lang_nl">Dutch</string>
-    <string name="lang_es">Spanish</string>
-    <string name="lang_el">Greek</string>
-    <string name="lang_ga">Irish</string>
-    <string name="lang_it">Italian</string>
-    <string name="lang_ko">Korean</string>
-    <string name="lang_lt">Lithuanian</string>
-    <string name="lang_nb">Norwegian</string>
-    <string name="lang_pl">Polish</string>
-    <string name="lang_pt">Portuguese</string>
-    <string name="lang_pt_br">Portuguese, Brazilian</string>
-    <string name="lang_ro">Romanian</string>
-    <string name="lang_ru">Russian</string>
-    <string name="lang_sk">Slovak</string>
-    <string name="lang_sv">Swedish</string>
-    <string name="lang_tr">Turkish</string>
-    <string name="lang_zh_tw">Chinese, Traditional</string>
-    <string name="lang_zh_cn">Chinese, Simplified</string>
     <string name="pref_title_patient_name">Instance name</string>
     <string name="pref_summary_patient_name">Name of the person using this phone. It tells this AAPS instance apart in reports and sync.</string>
 
+    <!-- StringKey: Directory preferences -->
     <string name="pref_title_aaps_directory">AAPS directory</string>
 
+    <!-- StringKey: Protection preferences -->
     <string name="pref_title_master_password">Master password</string>
     <string name="pref_title_settings_password">Settings password</string>
     <string name="pref_title_settings_pin">Settings PIN</string>
@@ -329,30 +286,36 @@
     <string name="pref_title_bolus_password">Bolus password</string>
     <string name="pref_title_bolus_pin">Bolus PIN</string>
 
+    <!-- Theme switcher dark and light mode-->
     <string name="pref_summary_theme_switcher">Choose dark, light, or to follow the system theme</string>
     <string name="pref_title_app_color_scheme">App Color Scheme</string>
     <string name="pref_dark_theme">Dark theme</string>
     <string name="pref_light_theme">Light theme</string>
     <string name="pref_follow_system_theme">Use device theme</string>
-    <string name="pref_title_skin">Overview layout</string>
 
+    <!-- StringKey: Safety preferences -->
     <string name="pref_title_patient_age">Patient age</string>
 
+    <!-- StringKey: Maintenance preferences -->
     <string name="maintenance_email">Email recipient</string>
     <string name="pref_title_identification">Identification for crash reports</string>
 
+    <!-- StringKey: Automation preferences -->
     <string name="pref_title_automation_location">Location service</string>
     <string name="automation_location_passive">Use passive location</string>
     <string name="automation_location_network">Use network location</string>
     <string name="automation_location_gps">Use GPS location</string>
 
+    <!-- StringKey: SMS preferences -->
     <string name="smscommunicator_allowednumbers">Allowed phone numbers</string>
     <string name="smscommunicator_allowednumbers_summary">+XXXXXXXXXX;+YYYYYYYYYY</string>
     <string name="smscommunicator_otp_pin">Additional mandatory PIN at token end</string>
-    <string name="smscommunicator_otp_pin_summary">Additional digits that should be memorised and glued at end of each generated One Time Password</string>
+    <string name="smscommunicator_otp_pin_summary">Additional digits that should be memorised and added at the end of each generated One Time Password</string>
 
+    <!-- StringKey: Virtual pump preferences -->
     <string name="pref_title_virtual_pump_type">Pump type</string>
 
+    <!-- StringKey: NS Client preferences -->
     <string name="ns_client_url_title">Nightscout URL</string>
     <string name="ns_client_url_summary">Enter your Nightscout URL (i.e. https://yoursitename.yourplatform.dom)</string>
     <string name="ns_client_secret_title">Nightscout API secret</string>
@@ -362,23 +325,30 @@
     <string name="ns_wifi_ssids">WiFi SSID</string>
     <string name="ns_wifi_ssids_summary">Allowed SSIDs (semicolon separated)</string>
 
+    <!-- DoubleKey: Overview preferences -->
     <string name="pref_title_insulin_button_increment_1">Insulin button increment 1</string>
     <string name="pref_title_insulin_button_increment_2">Insulin button increment 2</string>
     <string name="pref_title_insulin_button_increment_3">Insulin button increment 3</string>
     <string name="insulin_increment_button_message">Amount of insulin to add when button is pressed</string>
 
+    <!-- DoubleKey: Actions preferences -->
     <string name="pref_title_fill_button_1">Fill button 1</string>
     <string name="pref_title_fill_button_2">Fill button 2</string>
     <string name="pref_title_fill_button_3">Fill button 3</string>
+
+    <!-- DoubleKey: Safety preferences -->
     <string name="pref_title_max_bolus">Maximum bolus</string>
+    <string name="treatmentssafety_maxbolus_summary">The selected Patient age limits this value. A higher value here has no effect.</string>
+
+    <!-- DoubleKey: APS preferences -->
     <string name="pref_title_max_basal">Maximum basal rate</string>
-    <string name="openapsma_max_basal_summary">This value is called max basal in OpenAPS context</string>
+    <string name="openapsma_max_basal_summary">This value is called max basal in OpenAPS context\nThe selected Patient age limits this value. A higher value here has no effect.</string>
     <string name="pref_title_smb_max_iob">Max IOB for SMB</string>
-    <string name="openapssmb_max_iob_summary">This value is called Max IOB in OpenAPS context\nOpenAPS will not add more insulin if current IOB is greater than this value. Value is affected by patient type too.</string>
+    <string name="openapssmb_max_iob_summary">This value is called Max IOB in OpenAPS context\nOpenAPS will not add more insulin if current IOB is greater than this value.\nThe selected Patient age limits this value. A higher value here has no effect.</string>
     <string name="pref_title_ama_max_iob">Max IOB for AMA</string>
-    <string name="openapsma_max_iob_summary">This value is called Max IOB in OpenAPS context\nThis is maximal insulin in [U] APS can deliver at once. Value is affected by patient type too.</string>
+    <string name="openapsma_max_iob_summary">This value is called Max IOB in OpenAPS context\nThis is maximal insulin in [U] APS can deliver at once.\nThe selected Patient age limits this value. A higher value here has no effect.</string>
     <string name="pref_title_max_daily_multiplier">Max daily safety multiplier</string>
-    <string name="openapsama_max_daily_safety_multiplier_summary">Default value: 3 This is a key OpenAPS safety cap. What this does is limit your basals to be 3x (in this people) your biggest basal rate. You likely will not need to change this, but you should be aware that’s what is discussed about “3x max daily; 4x current” for safety caps.</string>
+    <string name="openapsama_max_daily_safety_multiplier_summary">Default value: 3. This is a key OpenAPS safety cap. What this does is limit your basals to be 3x your biggest basal rate. You likely will not need to change this, but you should be aware that’s what is discussed about “3x max daily; 4x current” for safety caps.</string>
     <string name="pref_title_current_basal_multiplier">Current basal safety multiplier</string>
     <string name="openapsama_current_basal_safety_multiplier_summary">Default value: 4 This is the other half of the key OpenAPS safety caps, and the other half of “3x max daily; 4x current” of the safety caps. This means your basal, regardless of max basal set on your pump, cannot be any higher than this number times the current level of your basal. This is to prevent people from getting into dangerous territory by setting excessively high max basals before understanding how the algorithm works. Again, the default is 4x; most people will never need to adjust this and are instead more likely to need to adjust other settings if they feel like they are “running into” this safety cap.</string>
     <string name="pref_title_bolus_snooze_divisor">Bolus snooze DIA divisor</string>
@@ -389,7 +359,7 @@
     <string name="pref_title_absorption_cutoff">Absorption cutoff</string>
     <string name="absorption_cutoff_summary">Time at which any meal is considered absorbed. Remaining carbs will be cut off.</string>
     <string name="pref_title_absorption_maxtime">Absorption max time</string>
-    <string name="absorption_max_time_summary">Time in hours where is expected all carbs from meal will be absorbed</string>
+    <string name="absorption_max_time_summary">Time in hours by which all carbs from a meal are expected to be absorbed</string>
     <string name="pref_title_autosens_min">Autosens min</string>
     <string name="openapsama_autosens_min_summary">Default value: 0.7\nThe other side of the autosens safety limits, putting a cap on how low autosens can adjust basals, and how high it can adjust ISF and BG targets.</string>
     <string name="pref_title_autosens_max">Autosens max</string>
@@ -413,23 +383,75 @@
     <string name="pref_title_dura_weight">Duration ISF weight (dura_ISF_weight)</string>
     <string name="openapsama_dura_ISF_weight_summary">This is the weight applied during longer lasting, elevated glucose plateaus and which strengthens ISF thereby potentially increasing insulin delivery.\n\nThe default value 0.0 effectively shuts off this effect.</string>
     <string name="pref_title_smb_delivery_ratio">SMB delivery ratio (openapsama_smb_delivery_ratio)</string>
-    <string name="openapsama_smb_delivery_ratio_summary">Default value: 0.5 This is another key OpenAPS safety cap, and specifies what share of the total insulin required can be delivered as SMB. This is to prevent people from getting into dangerous territory by setting SMB requests from the caregivers phone at the same time. Increase this experimental value slowly and with caution.</string>
+    <string name="openapsama_smb_delivery_ratio_summary">Default value: 0.5. This is another key OpenAPS safety cap, and specifies what share of the total insulin required can be delivered as SMB. This is to prevent people from getting into dangerous territory by setting SMB requests from the caregivers phone at the same time. Increase this experimental value slowly and with caution.</string>
     <string name="pref_title_smb_delivery_ratio_min">SMB delivery ratio min (openapsama_smb_delivery_ratio_min)</string>
-    <string name="openapsama_smb_delivery_ratio_min_summary">Default value: 0.5 This is the lower end of a linearly increasing ratio rather than the fix value above.</string>
+    <string name="openapsama_smb_delivery_ratio_min_summary">Default value: 0.5. This is the lower end of a linearly increasing ratio rather than the fixed value above.</string>
     <string name="pref_title_smb_delivery_ratio_max">SMB delivery ratio max (openapsama_smb_delivery_ratio_max)</string>
-    <string name="openapsama_smb_delivery_ratio_max_summary">Default value: 0.5 This is the upper end of a linearly increasing ratio rather than the fix value above.</string>
+    <string name="openapsama_smb_delivery_ratio_max_summary">Default value: 0.5. This is the upper end of a linearly increasing ratio rather than the fixed value above.</string>
     <string name="pref_title_smb_max_range_extension">SMB max range extension (openapsama_smb_max_range_extension)</string>
     <string name="openapsama_smb_max_range_extension_summary">Default value: 1 This is another key OpenAPS safety cap, and specifies by what factor you can exceed the regular 120 maxSMB/maxUAM minutes. Increase this experimental value slowly and with caution.</string>
 
+    <!-- UnitDoubleKey: Overview preferences -->
     <string name="pref_title_low_mark">Low BG mark</string>
     <string name="pref_title_high_mark">High BG mark</string>
 
+    <!-- UnitDoubleKey: APS preferences -->
     <string name="pref_title_lgs_threshold">LGS threshold</string>
     <string name="lgs_threshold_summary">BG value below which insulin is suspended. Default value uses standard target model. User can set value between 60mg/dl (3.3mmol/l) and 100mg/dl(5.5mmol/l). Values below 65/3.6 result in use of default model</string>
 
     <!-- IntentKey preferences -->
 
     <!--    Appearance preferences-->
+
+    <string name="pref_title_low_end_stability_mode">Low-end device stability mode</string>
+    <string name="pref_title_overview_glass_look">Glass look for overview dashboard</string>
+    <string name="pref_summary_overview_glass_look">Show the overview home with glass cards and a gradient background. Does not change the glass dashboard skin.</string>
+    <string name="pref_title_overview_use_dashboard_layout">Use dashboard as home</string>
+    <string name="pref_summary_overview_use_dashboard_layout">Use the AIMI hybrid dashboard as the main home content. In the modern (Compose) UI, search, Manage and the bottom bar stay available; in classic UI this switches the Home tab between dashboard and legacy overview.</string>
+    <string name="pref_title_overview_show_hybrid_aimi_pulse">Show last AIMI run on dashboard</string>
+    <string name="pref_summary_overview_show_hybrid_aimi_pulse">When enabled, shows the summary card under the glucose ring (last loop, SMB, etc.). Off by default to leave more room for the graph.</string>
+    <string name="pref_title_overview_dashboard_extended_metrics">Dashboard: extended metrics</string>
+    <string name="pref_summary_overview_dashboard_extended_metrics">Full two-column stats and AIMI trajectory strip. Off = compact row (steps, IOB, heart rate, TBR).</string>
+    <string name="prefs_vico_chart_appearance_title">Home graph (Vico) appearance</string>
+    <string name="pref_title_vico_bg_reading_tint">BG reading dot color</string>
+    <string name="pref_summary_vico_bg_reading_tint">Tint for discrete CGM dots on the main glucose chart. Range-colored bucketed points are unchanged.</string>
+    <string name="pref_title_vico_chart_backdrop">Chart background style</string>
+    <string name="pref_summary_vico_chart_backdrop">Background wash behind the dashboard / overview glucose chart.</string>
+    <string name="pref_vico_tint_theme">Theme default</string>
+    <string name="pref_vico_tint_mauve">Mauve</string>
+    <string name="pref_vico_tint_ocean">Ocean</string>
+    <string name="pref_vico_tint_amber">Amber</string>
+    <string name="pref_vico_tint_rose">Rose</string>
+    <string name="pref_vico_backdrop_theme">Theme default</string>
+    <string name="pref_vico_backdrop_deep">Deep</string>
+    <string name="pref_vico_backdrop_warm">Warm</string>
+    <string name="pref_vico_backdrop_cool">Cool</string>
+    <string name="pref_vico_backdrop_muted">Muted</string>
+    <string name="pref_title_alert_sound_low_glucose">Sound of low glucose alarms</string>
+    <string name="pref_title_alert_sound_other_alarms">Sound of other urgent alarms</string>
+    <string name="pref_summary_alert_sound">The AAPS sound, or a softer melody if loud sounds are hard for you. If a melody cannot be played, the AAPS sound is used.</string>
+    <string name="alert_sound_default">AAPS sound</string>
+    <string name="alert_sound_soft_chime" comment="Name of a soft alarm melody: four light rising bell notes">Soft chime</string>
+    <string name="alert_sound_warm_bells" comment="Name of a soft alarm melody: three low bells with a long ring">Warm bells</string>
+    <string name="alert_sound_marimba" comment="Name of a soft alarm melody: short wooden notes, like the marimba instrument">Marimba</string>
+    <string name="alert_sound_gentle_pulse" comment="Name of a soft alarm melody: one soft tone that pulses slowly">Gentle pulse</string>
+    <string name="pref_title_alert_hypo">Alert on low glucose</string>
+    <string name="pref_summary_alert_hypo">Sound an alarm when glucose is at or below the low threshold.</string>
+    <string name="pref_title_alert_hypo_threshold">Low glucose alarm threshold</string>
+    <string name="pref_title_alert_hyper">Alert on high glucose</string>
+    <string name="pref_summary_alert_hyper">Notify when glucose is at or above the high threshold.</string>
+    <string name="pref_title_alert_hyper_threshold">High glucose alarm threshold</string>
+    <string name="pref_title_alert_rapid_fall">Alert on rapid fall</string>
+    <string name="pref_summary_alert_rapid_fall">Sound an alarm when glucose drops by at least the configured amount within the configured time window.</string>
+    <string name="pref_title_alert_rapid_fall_drop">Rapid fall drop threshold</string>
+    <string name="pref_title_alert_rapid_fall_window">Rapid fall time window</string>
+    <string name="pref_title_ns_upload_heart_rate">Upload heart rate</string>
+    <string name="pref_summary_ns_upload_heart_rate">Send heart rate samples to Nightscout as activity records.</string>
+    <string name="pref_title_ns_upload_steps">Upload steps</string>
+    <string name="pref_summary_ns_upload_steps">Send step counts from the Garmin watch to Nightscout as activity records.</string>
+    <string name="pref_title_wizard_calculation_visible">Show wizard calculation</string>
+    <string name="pref_title_wizard_correction_percent">Use correction percent</string>
+    <string name="pref_title_skin">Overview layout</string>
     <string name="key_oaps_aimi_mealAdjFact">key_oaps_aimi_mealAdjFact</string>
     <string name="key_oaps_aimi_meal_factor">key_oaps_aimi_meal_factor</string>
     <string name="key_oaps_aimi_meal_interval">key_oaps_aimi_meal_interval</string>
@@ -470,7 +492,6 @@
     <string name="key_prebolus2_BF_mode">key_prebolus2_BF_mode</string>
     <string name="key_oaps_aimi_BFAdjFact">key_oaps_aimi_BFAdjFact</string>
     <string name="key_oaps_aimi_BF_interval">key_oaps_aimi_BF_interval</string>
-
     <string name="pref_title_aimi_advisor_personal_oref_ml">AIMI Advisor: personal on-device risk model</string>
     <string name="pref_summary_aimi_advisor_personal_oref_ml">When you open Advisor, trains small models from recent loop+CGM features. Informational only; does not change insulin delivery.</string>
     <string name="pref_title_aimi_advisor_llm_rich_oref">AI Coach: include structured OREF insights</string>
@@ -569,7 +590,6 @@
     <string name="pref_summary_aimi_adaptive_basal_max_scaling">Upper cap for the neural basal multiplier (1.0 = no effect, 2.0 = up to 2× profile basal). Lower if basal increases are too aggressive.</string>
     <string name="pref_title_aimi_max_multiplier">Adaptive basal: maximum basal ceiling</string>
     <string name="pref_summary_aimi_max_multiplier">Largest basal rate the adaptive basal feature may use, as a multiple of your profile basal rate. For example, 1.6 means up to 1.6 times your profile basal.</string>
-
     <string name="aimi_tube_advanced_title">Straight-line tube (tuning)</string>
     <string name="aimi_tube_hypo_floor_title">Tube: minimum predicted BG floor (mg/dL)</string>
     <string name="aimi_tube_hypo_floor_summary">Robust hypo constraint: SMB cap scale is only allowed if min predicted BG minus estimated SMB effect stays at or above this value.</string>
@@ -581,8 +601,6 @@
     <string name="aimi_tube_basal_trim_summary">When SMB caps are reduced, also scale profile basal and max daily basal by up to this fraction (0 = off). Floor 0.88 applied internally.</string>
     <string name="aimi_tube_kappa_margin_title">Tube: kappa safety margin</string>
     <string name="aimi_tube_kappa_margin_summary">Inflates estimated BG drop per unit SMB (0 = nominal). Use 0.05–0.15 if you want a more conservative tube.</string>
-
-
     <string name="aimi_gov_hypo_rate_enter_title">Governance: hypo rate to enter HOLD</string>
     <string name="aimi_gov_hypo_rate_enter_summary">Fraction of recent samples with BG below the hypo threshold required to enter conservative HOLD (0–1). Lower = harder to trigger.</string>
     <string name="aimi_gov_hypo_rate_exit_title">Governance: hypo rate to exit HOLD</string>
@@ -615,16 +633,12 @@
     <string name="aimi_gov_anticipation_hypo_damp_summary">When relief is high, weighted hypo rate for HOLD enter/exit is multiplied by (1 minus this fraction times relief). 0 disables hypo dampening from predictions.</string>
     <string name="aimi_gov_anticipation_decay_blend_max_title">Governance: anticipation HOLD decay softening</string>
     <string name="aimi_gov_anticipation_decay_blend_max_summary">Caps how much HOLD basal/aggressiveness decay is eased toward neutral when prediction relief is high. 0 leaves decay unchanged by anticipation.</string>
-
-    <!-- Ketoacidosis Protection -->
     <string name="ketoacidosis_protection_title">Ketoacidosis Protection</string>
     <string name="ketoacidosis_protection_summary">Enables a small safety TBR instead of 0 TBR to reduce the ketoacidosis risk.</string>
     <string name="ketoacidosis_protection_strategy_title">Variable strategy?</string>
     <string name="ketoacidosis_protection_strategy_summary">If activated the small safety TBR kicks in when IOB is in negative range as if no basal insulin has been delivered for half hour. If deactivated every Zero Temp is replaced with the small TBR.</string>
     <string name="ketoacidosis_protection_basal_title">Quantity of the safety TBR [%]</string>
     <string name="ketoacidosis_protection_basal_summary">Default: 10</string>
-
-    <!-- Activity Monitor -->
     <string name="pref_activ_mon_title_activity_detection">Enable Activity Monitor</string>
     <string name="pref_activ_mon_sum_activity_detection">Master switch. Off → activityRatio = 1.0 at all times, no effect on ISF/Basal.</string>
     <string name="pref_activ_mon_title_ignore_inactivity_overnight">Ignore Inactivity at Night</string>
@@ -635,18 +649,14 @@
         - (earlier) → longer night window</string>
     <string name="pref_activ_mon_sum_inactivity_idle_end">Until what time night suppression applies (e.g., 6 = 6:00 a.m.). Supports crossing midnight (IdleStart &gt; IdleEnd).
         + (wake up later) → longer night window
-        - (wake up earlier) → shorter night window</string>b
+        - (wake up earlier) → shorter night window</string>
     <string name="pref_activ_mon_sum_activity_scale_factor">Amplifies the sensitivity boost when movement is detected.
         + → greater ISF increase during activity (activityRatio decreases more sharply, more insulin)
         - → weaker effect, smoother transition</string>
     <string name="pref_activ_mon_sum_inactivity_scale_factor">Increases ISF protection during inactivity.
         + → greater reduction in insulin during inactivity (activityRatio increases more sharply)
         - → weaker effect</string>
-
-
     <string name="eversense_cloud_upload_enabled">Enable Eversense cloud upload</string>
-
-    <!-- AIMI parameter summaries (auto-generated) -->
     <string name="aimi_summary_aimi_uam_confidence">Confidence threshold for UAM meal detection.</string>
     <string name="aimi_summary_aps_dyn_isf_adjustment_factor">Controls aps dyn isf adjustment factor.</string>
     <string name="aimi_summary_o_aps_a_i_m_i_high_bg">High-BG threshold for severity classification and trajectory release.</string>
@@ -866,11 +876,6 @@
     <string name="pref_summary_aimi_smb_training_min_quality">Rows with a quality value below this limit are not used to train the SMB model. A lower limit gives more rows, but rougher data. A higher limit gives cleaner data, but fewer rows. Standard: 0.40. Changing it starts a new training at the next loop run.</string>
     <string name="pref_title_aimi_smb_training_relaxed_filter">SMB training: relaxed row filter</string>
     <string name="pref_summary_aimi_smb_training_relaxed_filter">On: rows that only have the harmless dual delivery flag (SMB and temp basal in the same loop run) are kept, and check rows are taken from every period. Off: the old filter, any flag removes the row, so the model may get almost no SMB rows.</string>
-
-
-    <!-- ── BOOST algorithm: preference summaries (one sentence each) ── -->
-
-    <!-- Boolean keys -->
     <string name="pref_summary_boost_percent_scale">Scale ISF by the percentage factor below during confirmed meals to appear more insulin-sensitive and reduce dosing.</string>
     <string name="pref_summary_boost_circadian_isf">Apply a time-of-day sine-model ISF adjustment to reflect natural insulin sensitivity variation across 24 hours.</string>
     <string name="pref_summary_boost_allow_high_tt">Keep Boost active even when a high temporary target is set (e.g. exercise mode); otherwise Boost disables on high TT.</string>
@@ -894,8 +899,6 @@
     <string name="pref_summary_boost_autosens_no_tdd">Still apply autosens ratio even when TDD is unavailable, falling back to the profile sensitivity adjustment.</string>
     <string name="pref_summary_boost_hr_integration">Incorporate heart-rate data into the Boost algorithm for sleep/wake and stress detection.</string>
     <string name="pref_summary_boost_hr_stress">Detect physical stress from elevated HR and adjust targets/dosing to prevent over-correction during stress.</string>
-
-    <!-- Double keys (numeric values) -->
     <string name="pref_summary_boost_bolus_cap">Maximum single SMB bolus that Boost may deliver; acts as a safety ceiling on meal-amplified doses.</string>
     <string name="pref_summary_boost_max_iob">Hard ceiling on insulin-on-board (IOB) that Boost is allowed to maintain when dosing aggressively.</string>
     <string name="pref_summary_boost_insulin_req_pct">Percentage of the calculated insulin requirement that Boost actually delivers — lower values make Boost more conservative, 100% means full delivery.</string>
@@ -915,8 +918,6 @@
     <string name="pref_summary_boost_v5_sensitivity">Global V5 sensitivity tuning factor; values above 1.0 make the algorithm more conservative across all states.</string>
     <string name="pref_summary_boost_v6_pre_meal_target">BG target (mg/dL) that V6 aims for during the pre-meal lead-in window before a predicted meal.</string>
     <string name="pref_summary_boost_v6_pre_meal_lead">Minutes before a predicted meal arrival that V6 starts lowering the target to pre-load insulin.</string>
-
-    <!-- Int keys -->
     <string name="pref_summary_boost_inactivity_steps">60-minute step count threshold below which the user is classified as inactive; profile % shifts up by inactivity_pct.</string>
     <string name="pref_summary_boost_sleep_in_steps">60-minute step count threshold below which the lie-in failsafe engages within the sleep-in window.</string>
     <string name="pref_summary_boost_activity_steps_5">5-minute step count threshold for activity detection; exceeding it raises the activity state.</string>
@@ -933,15 +934,10 @@
     <string name="pref_summary_boost_wake_hr_hysteresis">Minutes of sustained elevated HR before the sleep detector transitions from SLEEPING to AWAKE.</string>
     <string name="pref_summary_boost_health_connect_poll">Interval in minutes at which Health Connect HR data is polled; shorter = more responsive but higher battery use.</string>
     <string name="pref_summary_boost_post_exercise_min">Minimum exercise duration in minutes before the post-exercise recovery window is triggered.</string>
-
-    <!-- UnitDouble keys (unit-carrying numeric values) -->
     <string name="pref_summary_boost_dynisf_bg_cap">BG ceiling for dynamic ISF calculation; glucose values above this are progressively damped to prevent runaway ISF.</string>
     <string name="pref_summary_boost_dynisf_normal_target">Reference BG target used by dynamic ISF to compute the normalised sensitivity; typically your profile target.</string>
     <string name="pref_summary_boost_night_bg_offset">BG target increase during night mode; e.g. 27 adds 27 mg/dL to the normal target when sleep is detected.</string>
     <string name="pref_summary_boost_post_exercise_target">BG target (mg/dL) to aim for during the post-exercise recovery window; typically raised to prevent hypos.</string>
-    <!-- Boost / AIMI preference titles. These used to live in :plugins:aps, where they were
-         left over from the XML preference screens and read by nothing. The keys that show them
-         are declared in this module, so the text has to be here for KeysStrings to carry it. -->
     <string name="boost_v5_fast_carb_confirm_title">V6 fast-carb fast-path</string>
     <string name="boost_v5_aggressive_early_confirm_title">Aggressive early confirm</string>
     <string name="boost_v5_aggression_title">Aggression</string>

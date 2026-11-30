@@ -1,7 +1,6 @@
 package app.aaps.ui.compose.overview.chips
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
@@ -16,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -38,7 +38,6 @@ import app.aaps.core.ui.compose.navigation.color
 import app.aaps.core.ui.compose.navigation.label
 import app.aaps.core.ui.compose.stringResource
 import app.aaps.core.ui.compose.stringResourceOrNull
-import app.aaps.ui.compose.overview.LocalOverviewGlass
 
 /**
  * @see SensitivityChipAbovePreview
@@ -58,7 +57,18 @@ internal fun SensitivityChip(
     // being applied, with no sign of it. Above or below profile stays unspoken on purpose - the
     // percentage itself already says which way it goes.
     val autosensOff = stringResource(CoreUiStrings.autosens_state_off)
-    val content: @Composable () -> Unit = {
+    Surface(
+        shape = RoundedCornerShape(AapsSpacing.chipCornerRadius),
+        // A value, not a state: no fill, the icon carries the colour. See chipShade
+        color = Color.Transparent,
+        modifier = modifier
+            .heightIn(min = AapsSpacing.chipHeight)
+            .clickable(onClick = onClick)
+            .then(
+                if (!state.isEnabled) Modifier.semantics { stateDescription = autosensOff }
+                else Modifier
+            )
+    ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(horizontal = AapsSpacing.medium, vertical = AapsSpacing.small)
@@ -99,24 +109,6 @@ internal fun SensitivityChip(
                 )
             }
         }
-    }
-    val chipModifier = modifier
-        .heightIn(min = AapsSpacing.chipHeight)
-        .clickable(onClick = onClick)
-        .then(
-            if (!state.isEnabled) Modifier.semantics { stateDescription = autosensOff }
-            else Modifier
-        )
-    val glass = LocalOverviewGlass.current
-    if (glass.enabled) {
-        // No own frame: the ring + autosense glass panel already wraps this chip.
-        Box(modifier = chipModifier) { content() }
-    } else {
-        Surface(
-            shape = RoundedCornerShape(AapsSpacing.chipCornerRadius),
-            color = ElementType.SENSITIVITY.color().copy(alpha = 0.2f),
-            modifier = chipModifier
-        ) { content() }
     }
 }
 

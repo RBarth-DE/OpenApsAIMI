@@ -378,10 +378,13 @@ class MedtrumBleTransportImpl(
         }
 
     @Synchronized
-    private fun onConnectionStateChangeSynchronized(gatt: BluetoothGatt, status: Int, newState: Int) {
+    private fun onConnectionStateChangeSynchronized(callbackGatt: BluetoothGatt, status: Int, newState: Int) {
         aapsLogger.debug(LTag.PUMPBTCOMM, "onConnectionStateChange newState: $newState status: $status")
-        if (bluetoothGatt != null && bluetoothGatt !== gatt) {
-            aapsLogger.debug(LTag.PUMPBTCOMM, "Ignoring stale GATT callback for ${gatt.device.address}")
+        if (callbackGatt !== bluetoothGatt) {
+            // Late callback from a connection we have already given up. Close that one and keep
+            // the current connection untouched.
+            aapsLogger.warn(LTag.PUMPBTCOMM, "Callback from an old gatt, closing it")
+            callbackGatt.close()
             return
         }
         if (newState == BluetoothProfile.STATE_CONNECTED) {
@@ -410,9 +413,13 @@ class MedtrumBleTransportImpl(
                 clearCachedAddressIfScanOnError("disconnected_while_connecting")
                 SystemClock.sleep(2000)
             }
-            forceResetBluetoothGatt("onConnectionStateChange_disconnected")
+            // Our own BleGatt, not the BluetoothGatt from the callback: it closes the gatt, gives
+            // the Bluetooth stack time to settle and clears the cached gatt and characteristics.
+            gatt.close()
+            isConnected = false
+            isConnecting = false
             medtrumCallback?.onDisconnected()
-            aapsLogger.debug(LTag.PUMPBTCOMM, "Device disconnected: ${gatt.device.name}")
+            aapsLogger.debug(LTag.PUMPBTCOMM, "Device disconnected: ${callbackGatt.device.name}")
         }
     }
 

@@ -11,6 +11,7 @@ import app.aaps.core.data.model.IDs
 import app.aaps.core.data.model.TB
 import app.aaps.core.data.model.TE
 import app.aaps.core.data.model.durationInMinutes
+import app.aaps.core.data.time.SystemTimeZone
 import app.aaps.core.data.time.T
 import app.aaps.core.interfaces.aps.IobTotal
 import app.aaps.core.interfaces.concurrent.AapsLock
@@ -21,6 +22,7 @@ import app.aaps.core.interfaces.logging.LTag
 import app.aaps.core.interfaces.profile.Profile
 import app.aaps.core.interfaces.profile.ProfileFunction
 import app.aaps.core.interfaces.utils.DateUtil
+import app.aaps.core.interfaces.utils.MidnightTime
 import app.aaps.core.interfaces.utils.Round
 import app.aaps.core.keys.BooleanKey
 import app.aaps.core.keys.interfaces.Preferences
@@ -28,15 +30,12 @@ import app.aaps.core.objects.extensions.convertedToAbsolute
 import app.aaps.core.objects.extensions.round
 import app.aaps.core.objects.extensions.toJsonObject
 import app.aaps.core.objects.extensions.toTemporaryBasal
-import app.aaps.core.utils.MidnightUtils
 import app.aaps.plugins.aps.autotune.data.ATProfile
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -51,7 +50,7 @@ open class AutotuneIob(
     private val profileFunction: ProfileFunction,
     private val preferences: Preferences,
     private val dateUtil: DateUtil,
-    private val autotuneLog: AutotuneLog
+    private val autotuneFS: AutotuneFS
 ) {
 
     private var nsTreatments = ArrayList<NsTreatment>()
@@ -62,13 +61,6 @@ open class AutotuneIob(
     private lateinit var tempBasals: ArrayList<TB>
     var startBG: Long = 0
     private var endBG: Long = 0
-
-    /**
-     * Guards the lists above. The six methods below used `@Synchronized`, which is JVM only; this is
-     * the same reentrant blocking lock - see [AapsLock].
-     */
-    private val lock = AapsLock()
-
     private fun range(): Long = (60 * 60 * 1000L * dia + T.hours(2).msecs()).toLong()
 
     suspend fun initializeData(from: Long, to: Long, tunedProfile: ATProfile) {
@@ -91,6 +83,9 @@ open class AutotuneIob(
         sortBoluses()
         aapsLogger.debug(LTag.AUTOTUNE, "Nb Treatments: " + nsTreatments.size + " Nb meals: " + meals.size)
     }
+
+    // AapsLock in place of @Synchronized, which is JVM only. Same lock for the six methods it was on.
+    private val lock = AapsLock()
 
     private fun sortTempBasal() = lock.withLock {
         tempBasals = ArrayList(tempBasals.toList().sortedWith { o1: TB, o2: TB -> if (o2.timestamp > o1.timestamp) 1 else -1 })
@@ -219,7 +214,7 @@ open class AutotuneIob(
         if (tb.isValid && tb.durationInMinutes > 0) {
             val endTimestamp = splittedTimestamp + splittedDuration
             while (splittedDuration > 0) {
-                if (MidnightUtils.milliSecFromMidnight(splittedTimestamp) / cutInMilliSec == MidnightUtils.milliSecFromMidnight(endTimestamp) / cutInMilliSec) {
+                if (MidnightTime.millisFromMidnight(splittedTimestamp, SystemTimeZone.current()) / cutInMilliSec == MidnightTime.millisFromMidnight(endTimestamp, SystemTimeZone.current()) / cutInMilliSec) {
                     val newTb = TB(
                         isValid = true,
                         isAbsolute = tb.isAbsolute,
@@ -236,7 +231,7 @@ open class AutotuneIob(
                     boluses.addAll(convertToBoluses(newTb, profile, tunedProfile.profile))           //
                     // required for correct iob calculation with oref0 algo
                 } else {
-                    val durationFilled = (cutInMilliSec - MidnightUtils.milliSecFromMidnight(splittedTimestamp) % cutInMilliSec)
+                    val durationFilled = (cutInMilliSec - MidnightTime.millisFromMidnight(splittedTimestamp, SystemTimeZone.current()) % cutInMilliSec)
                     val newTb = TB(
                         isValid = true,
                         isAbsolute = tb.isAbsolute,
@@ -289,10 +284,11 @@ open class AutotuneIob(
     private fun convertToBoluses(eb: EB): MutableList<BS> {
         val result: MutableList<BS> = ArrayList()
         val aboutFiveMinIntervals = eb.duration / T.mins(5).msecs() + 1
+        // In milliseconds, as eb.duration. (The temporary basal version below works in minutes.)
         val spacing = eb.duration / aboutFiveMinIntervals.toDouble()
         for (j in 0L until aboutFiveMinIntervals) {
             // find middle of the interval
-            val calcDate = (eb.timestamp + j * spacing * 60 * 1000 + 0.5 * spacing * 60 * 1000).toLong()
+            val calcDate = (eb.timestamp + j * spacing + 0.5 * spacing).toLong()
             val tempBolusSize: Double = eb.amount / aboutFiveMinIntervals
             val bolusInterfaceIDs = IDs().also { it.nightscoutId = eb.ids.nightscoutId + "_eb_$j" }
             val tempBolusPart = BS(
@@ -338,31 +334,37 @@ open class AutotuneIob(
         return result
     }
 
+    // The JSON below is written as org.json wrote it (see OrgJsonText): the files are compared with the
+    // ns-treatments and ns-entries files oref0 reads. A key org.json was given a null for is left out, and
+    // a value JSON cannot hold throws NonFiniteNumberException where org.json threw JSONException.
     fun BS.toJson(isAdd: Boolean, dateUtil: DateUtil): JsonObject =
         buildJsonObject {
             put("eventType", if (type == BS.Type.SMB) TE.Type.CORRECTION_BOLUS.text else TE.Type.MEAL_BOLUS.text)
-            put("insulin", amount)
+            put("insulin", finite(amount))
             put("created_at", dateUtil.toISOString(timestamp))
             put("date", timestamp)
             put("type", type.name)
-            // Written only when there is one: `org.json` dropped a key whose value was null, so a
-            // bolus without a note produced no `notes` key at all.
             notes?.let { put("notes", it) }
             put("isValid", isValid)
             put("isSMB", type == BS.Type.SMB)
-            if (ids.pumpId != null) put("pumpId", ids.pumpId)
-            if (ids.pumpType != null) put("pumpType", ids.pumpType!!.name)
-            if (ids.pumpSerial != null) put("pumpSerial", ids.pumpSerial)
-            if (isAdd && ids.nightscoutId != null) put("_id", ids.nightscoutId)
+            ids.pumpId?.let { put("pumpId", it) }
+            ids.pumpType?.let { put("pumpType", it.name) }
+            ids.pumpSerial?.let { put("pumpSerial", it) }
+            if (isAdd) ids.nightscoutId?.let { put("_id", it) }
         }
 
-    fun glucoseToJSON(): String = lock.withLock { prettyJson(glucose.map { it.toJsonObject(true, dateUtil) }) }
+    fun glucoseToJSON(): String = lock.withLock {
+        OrgJsonText.render(JsonArray(glucose.map { it.toJsonObject(true, dateUtil) }), 2)
+    }
 
-    fun bolusesToJSON(): String = lock.withLock { prettyJson(boluses.map { it.toJson(true, dateUtil) }) }
+    fun bolusesToJSON(): String = lock.withLock {
+        OrgJsonText.render(JsonArray(boluses.map { it.toJson(true, dateUtil) }), 2)
+    }
 
-    // A treatment whose profile could not be read answered null, and `org.json` wrote that as a
-    // literal `null` in the array. Kept, so the exported file does not change shape.
-    fun nsHistoryToJSON(): String = lock.withLock { prettyJson(nsTreatments.map { it.toJson() ?: JsonNull }) }
+    /** A treatment that has no JSON form was written as `null` by org.json, and still is. */
+    fun nsHistoryToJSON(): String = lock.withLock {
+        OrgJsonText.render(JsonArray(nsTreatments.map { it.toJson() ?: JsonNull }), 2).replace("\\/", "/")
+    }
 
     //I add this internal class to be able to export easily ns-treatment files with same contain and format than NS query used by oref0-autotune
     private inner class NsTreatment {
@@ -398,7 +400,7 @@ open class AutotuneIob(
             eventType = TE.Type.COMBO_BOLUS
         }
 
-        fun TB.toJson(isAdd: Boolean, profile: Profile, dateUtil: DateUtil): JsonObject =
+        fun TB.toJson(isAdd: Boolean, profile: Profile, dateUtil: DateUtil, extendedEmulated: JsonObject? = null): JsonObject =
             buildJsonObject {
                 put("created_at", dateUtil.toISOString(timestamp))
                 put("enteredBy", "openaps://" + "AndroidAPS")
@@ -407,22 +409,21 @@ open class AutotuneIob(
                 put("duration", T.msecs(duration).mins())
                 put("durationInMilliseconds", duration) // rounded duration leads to different basal IOB
                 put("type", type.name)
-                put("rate", convertedToAbsolute(timestamp, profile)) // generated by OpenAPS, for compatibility
-                if (isAbsolute) put("absolute", rate)
-                else put("percent", rate - 100)
-                if (ids.pumpId != null) put("pumpId", ids.pumpId)
-                if (ids.endId != null) put("endId", ids.endId)
-                if (ids.pumpType != null) put("pumpType", ids.pumpType!!.name)
-                if (ids.pumpSerial != null) put("pumpSerial", ids.pumpSerial)
-                if (isAdd && ids.nightscoutId != null) put("_id", ids.nightscoutId)
+                put("rate", finite(convertedToAbsolute(timestamp, profile))) // generated by OpenAPS, for compatibility
+                if (isAbsolute) put("absolute", finite(rate))
+                else put("percent", finite(rate - 100))
+                ids.pumpId?.let { put("pumpId", it) }
+                ids.endId?.let { put("endId", it) }
+                ids.pumpType?.let { put("pumpType", it.name) }
+                ids.pumpSerial?.let { put("pumpSerial", it) }
+                if (isAdd) ids.nightscoutId?.let { put("_id", it) }
+                extendedEmulated?.let { put("extendedEmulated", it) }
             }
 
         fun EB.toJson(isAdd: Boolean, profile: Profile, dateUtil: DateUtil): JsonObject =
-            if (isEmulatingTempBasal) buildJsonObject {
-                // The emulated form is the temp basal document with the extended one nested inside it.
-                toTemporaryBasal(profile).toJson(isAdd, profile, dateUtil).forEach { (key, value) -> put(key, value) }
-                put("extendedEmulated", toRealJson(isAdd, dateUtil))
-            } else toRealJson(isAdd, dateUtil)
+            if (isEmulatingTempBasal)
+                toTemporaryBasal(profile).toJson(isAdd, profile, dateUtil, extendedEmulated = toRealJson(isAdd, dateUtil))
+            else toRealJson(isAdd, dateUtil)
 
         fun EB.toRealJson(isAdd: Boolean, dateUtil: DateUtil): JsonObject =
             buildJsonObject {
@@ -433,35 +434,35 @@ open class AutotuneIob(
                 put("durationInMilliseconds", duration)
                 put("splitNow", 0)
                 put("splitExt", 100)
-                put("enteredinsulin", amount)
-                put("relative", rate)
+                put("enteredinsulin", finite(amount))
+                put("relative", finite(rate))
                 put("isValid", isValid)
                 put("isEmulatingTempBasal", isEmulatingTempBasal)
-                if (ids.pumpId != null) put("pumpId", ids.pumpId)
-                if (ids.endId != null) put("endId", ids.endId)
-                if (ids.pumpType != null) put("pumpType", ids.pumpType!!.name)
-                if (ids.pumpSerial != null) put("pumpSerial", ids.pumpSerial)
-                if (isAdd && ids.nightscoutId != null) put("_id", ids.nightscoutId)
+                ids.pumpId?.let { put("pumpId", it) }
+                ids.endId?.let { put("endId", it) }
+                ids.pumpType?.let { put("pumpType", it.name) }
+                ids.pumpSerial?.let { put("pumpSerial", it) }
+                if (isAdd) ids.nightscoutId?.let { put("_id", it) }
             }
 
         fun CA.toJson(isAdd: Boolean, dateUtil: DateUtil): JsonObject =
             buildJsonObject {
                 put("eventType", if (amount < 12) TE.Type.CARBS_CORRECTION.text else TE.Type.MEAL_BOLUS.text)
-                put("carbs", amount)
-                // Written only when there is one - see the note on `BS.toJson`.
+                put("carbs", finite(amount))
                 notes?.let { put("notes", it) }
                 put("created_at", dateUtil.toISOString(timestamp))
                 put("isValid", isValid)
                 put("date", timestamp)
                 if (duration != 0L) put("duration", duration)
-                if (ids.pumpId != null) put("pumpId", ids.pumpId)
-                if (ids.pumpType != null) put("pumpType", ids.pumpType!!.name)
-                if (ids.pumpSerial != null) put("pumpSerial", ids.pumpSerial)
-                if (isAdd && ids.nightscoutId != null) put("_id", ids.nightscoutId)
+                ids.pumpId?.let { put("pumpId", it) }
+                ids.pumpType?.let { put("pumpType", it.name) }
+                ids.pumpSerial?.let { put("pumpSerial", it) }
+                if (isAdd) ids.nightscoutId?.let { put("_id", it) }
             }
 
-        fun toJson(): JsonObject? =
-            when (eventType) {
+        fun toJson(): JsonObject? {
+            val cpJson = JsonObject(emptyMap())
+            return when (eventType) {
                 TE.Type.TEMPORARY_BASAL  ->
                     temporaryBasal?.let { tbr ->
                         val profile = runBlocking { profileFunction.getProfile(tbr.timestamp) }
@@ -480,23 +481,12 @@ open class AutotuneIob(
 
                 TE.Type.CORRECTION_BOLUS -> bolusTreatment?.toJson(true, dateUtil)
                 TE.Type.CARBS_CORRECTION -> carbsTreatment?.toJson(true, dateUtil)
-                // The old code answered an empty `org.json` document here, which is an empty object.
-                else                     -> buildJsonObject { }
+                else                     -> cpJson
             }
+        }
     }
 
-    /**
-     * The text of a whole document, indented as `org.json`'s `toString(2)` indented it.
-     *
-     * One difference from that writer, and it applies to every number in every file autotune
-     * exports: a whole numbered Double keeps its fraction, so `100` is written `100.0`. `org.json`
-     * dropped the fraction. oref0 reads these files with a JSON parser, where the two are the same
-     * number, so only a person looking at the file can tell.
-     */
-    private fun prettyJson(items: List<JsonElement>): String =
-        Json { prettyPrint = true; prettyPrintIndent = "  " }.encodeToString(JsonArray.serializer(), JsonArray(items))
-
     private fun log(message: String) {
-        autotuneLog.atLog("[iob] $message")
+        autotuneFS.atLog("[iob] $message")
     }
 }

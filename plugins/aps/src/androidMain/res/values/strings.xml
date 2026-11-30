@@ -1,8 +1,7 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-
+    <!--Autotune-->
     <string name="dyn_isf_adjust_title" formatted="false">DynamicISF Adjustment Factor %</string>
-    <string name="dyn_isf_adjust_summary" formatted="false">Adjustment factor for DynamicISF. Set more than 100% for more aggressive correction doses, and less than 100% for less aggressive corrections.</string>
     <string name="openapssmb">OpenAPS SMB</string>
     <string name="openaps_smb_dynamic_isf">Dynamic ISF</string>
     <string name="openaps_auto_isf">Auto ISF</string>
@@ -16,7 +15,106 @@
     <string name="description_smb">Most recent algorithm for advanced users</string>
     <string name="description_smb_dynamic_isf">Most recent algorithm for advanced users with dynamic/automatic ISF</string>
     <string name="description_auto_isf">Most recent algorithm for advanced users with AutoISF extensions</string>
-    <!-- Boost Plugin -->
+
+    <string name="openapsma_last_run_label">Last run</string>
+    <string name="openapsma_input_parameters_label">Input parameters</string>
+    <string name="openapsma_glucose_status_label">Glucose status</string>
+    <string name="openapsma_current_temp_label">Current temp</string>
+    <string name="openapsma_iob_data_label">IOB data</string>
+    <string name="openapsma_profile_label">Profile</string>
+    <string name="openapsma_meal_data_label">Meal data</string>
+    <string name="openapsma_request_label">Request</string>
+    <string name="constraints">Constraints</string>
+    <string name="openapsma_autosensdata_label">Autosens data</string>
+    <string name="openapsma_script_debug_data_label">Script debug</string>
+    <string name="openapsama_link_to_preference_json_doc_txt">Attention!\nNormally you do not have to change these values below. Please CLICK HERE and READ the text and make sure you UNDERSTAND it before changing any of these values.</string>
+    <string name="openapsama_link_to_preference_json_doc" translatable="false">http://openaps.readthedocs.io/en/latest/docs/walkthrough/phase-3/beyond-low-glucose-suspend.html</string>
+
+    <string name="increasing_max_basal">Increasing max basal value because setting is lower than your max basal in profile</string>
+    <string name="max_basal_multiplier">max basal multiplier</string>
+    <string name="max_daily_basal_multiplier">max daily basal multiplier</string>
+    <string name="smb_disabled_in_preferences">SMB disabled in preferences</string>
+    <string name="uam_disabled_in_preferences">UAM disabled in preferences</string>
+    <string name="autosens_disabled_in_preferences">Autosens disabled in preferences</string>
+
+    <!--    Verify if needed in safety-->
+    <string name="limiting_iob">Limiting IOB to %1$.1f U because of %2$s</string>
+    <string name="maxvalueinpreferences">max value in preferences</string>
+    <string name="hardlimit">hard limit</string>
+
+    <!--    Autotune   -->
+    <string name="autotune_peak">Peak</string>
+
+    <!--    Loop -->
+    <string name="smb_frequency_exceeded">A bolus was delivered within the last 3 minutes, skipping SMB</string>
+    <string name="pump_not_initialized">Pump not initialized!</string>
+    <string name="zero_basal_not_set">The pump did not accept the zero temp basal. It may still be giving basal insulin. Check the pump.</string>
+    <string name="description_loop">Activate or deactivate the implementation triggering the loop.</string>
+    <string name="no_aps_selected">NO APS SELECTED OR PROVIDED RESULT</string>
+    <string name="ignore5m">Ignore 5m</string>
+    <string name="ignore15m">Ignore 15m</string>
+    <string name="ignore30m">Ignore 30m</string>
+    <string name="carbs_suggestion">Carbs Suggestion</string>
+    <string name="open_loop_new_suggestion">New suggestion available</string>
+    <string name="loop_notification_channel_name">Loop suggestions</string>
+    <string name="loop_notification_channel_silent_name">Loop suggestions during Do Not Disturb</string>
+    <string name="open_loop_suggestion_too_old">This suggestion is too old. Nothing was sent to the pump. Wait for the next one.</string>
+    <string name="basal_set_correctly">Basal set correctly</string>
+    <string name="last_run_label">Last run</string>
+    <string name="loop_aps_label">APS</string>
+    <string name="request_label">Request</string>
+    <string name="loop_constraints_processed_label">After processed constraints</string>
+    <string name="loop_tbr_request_time_label">Temp basal request time</string>
+    <string name="loop_tbr_execution_time_label">Temp basal execution time</string>
+    <string name="loop_tbr_set_by_pump_label">Temp basal set by pump</string>
+    <string name="loop_smb_request_time_label">SMB request time</string>
+    <string name="loop_smb_execution_time_label">SMB execution time</string>
+    <string name="loop_smb_set_by_pump_label">SMB set by pump</string>
+    <string name="fallback_smb_no_tdd">Fallback to SMB. Not enough TDD data.</string>
+    <string name="fallback_to_isf_no_tdd">Fallback to profile sensitivity. Not enough data. Reason: %1$s</string>
+
+    <!-- Autotune -->
+    <string name="autotune_description">Help for potential adjustments of profile (ISF, carb ratio, and basal rates)</string>
+    <string name="autotune_default_tune_days_title">Number of days of data</string>
+    <string name="autotune_tunedprofile_name">Tuned</string>
+    <string name="autotune_profile">Profile :</string>
+    <string name="autotune_last_run">Last run :</string>
+    <string name="autotune_warning">Warning :</string>
+    <string name="autotune_ic_warning">Selected profile has %1$d IC values. Autotune will use %2$.2f g/U</string>
+    <string name="autotune_isf_warning">Selected profile has %1$d ISF values. Autotune will use %2$.1f %3$s/U</string>
+    <string name="autotune_error">Error in input data, try to run again autotune or reduce the number of days</string>
+    <string name="autotune_error_more_days">Error in input data, increase the number of days</string>
+    <string name="autotune_warning_during_run">Autotune calculation started, please be patient</string>
+    <string name="autotune_warning_after_run">Check the results carefully before using it!</string>
+    <string name="autotune_partial_result">Partial result day %1$d / %2$d tuned</string>
+    <string name="autotune_result">Result: %1$s</string>
+    <string name="autotune_param">Param</string>
+    <string name="autotune_percent">%</string>
+    <string name="autotune_missing">Missing</string>
+    <string name="autotune_run">Run Autotune</string>
+    <string name="autotune_check_input_profile_button">Check input profile</string>
+    <string name="autotune_compare_profile">Compare profiles</string>
+    <string name="autotune_copy_localprofile_button">Copy to local profile</string>
+    <string name="autotune_update_input_profile_button">Update input profile</string>
+    <string name="autotune_revert_input_profile_button">Revert input profile</string>
+    <string name="autotune_copy_local_profile_message">Create a new local profile from this Autotune Profile?</string>
+    <string name="autotune_update_local_profile_message">Update %1$s profile with Autotune Profile?</string>
+    <string name="autotune_revert_local_profile_message">Revert %1$s profile with Input Profile?</string>
+    <string name="autotune_profile_invalid">Profile invalid</string>
+    <string name="autotune_log_title" translatable="false">|Param|Profile|Tuned|%/Miss.\n</string>
+    <string name="autotune_log_separator" translatable="false">+------------------------------------------\n</string>
+    <string name="autotune_log_peak" translatable="false">| %1$4.4s |\t%2$d |\t%3$d |\n</string>
+    <string name="autotune_log_dia" translatable="false">| %1$4.4s |\t%2$3.1f |\t%3$3.1f |\n</string>
+    <string name="autotune_log_ic_isf" translatable="false">| %1$4.4s | %2$3.3f |\t%3$3.3f |\n</string>
+    <string name="autotune_log_basal" translatable="false">|\t%1$02.0f\t| %2$3.3f |%3$3.3f\t| %5$.0f%% / %4$d\n</string>
+    <string name="autotune_log_sum_basal" translatable="false">|\t∑\t|\t%1$3.1f |\t%2$3.1f |\n</string>
+    <string name="pump_disconnected">Pump disconnected</string>
+
+    <!--    autoISF -->
+    <string name="autoISF_settings_title">AutoISF settings</string>
+    <string name="smb_delivery_settings_title">SMB delivery settings</string>
+
+    <string name="dyn_isf_adjust_summary" formatted="false">Adjustment factor for DynamicISF. Set more than 100% for more aggressive correction doses, and less than 100% for less aggressive corrections.</string>
     <string name="openaps_boost">Boost</string>
     <string name="description_boost">Boost based accelerated bolusing with dynamic ISF</string>
     <string name="openaps_boost_v2">Boost V2</string>
@@ -41,7 +139,6 @@
     <string name="boost_v5_composed_floor_summary" formatted="false">Enforces a 25% floor on the composed soft-brake multiplier during active meal sessions above 160 mg/dL with eventualBG above target — fixes the soft-brake stack compounding to sub-pump-step zero doses mid-meal (July 2026). All hard gates and dose caps still apply. Default OFF. ENFORCED hypo-gate: the floor engages ONLY while BOTH your trailing 14-day time below 63 mg/dL (3.5 mmol/L) is under 2.0% AND your time below 70 mg/dL is under 3.5% — it is insulin-adding, so it stays suppressed (even when this is ON) if either low-exposure figure is higher, and auto-re-engages when both drop back under their limits.</string>
     <string name="boost_v5_velocity_budget_title">Velocity-budget floor (high tail)</string>
     <string name="boost_v5_velocity_budget_summary" formatted="false">When you are above 180 mg/dL but oref calculates no extra insulin is needed (it predicts you will come down on the insulin already on board), this delivers a small hold — up to 0.5 U, capped at your committed-cap and your IOB headroom — to bring highs down a little faster. It deliberately doses a touch more than the base algorithm on that high tail, so it is for users who prefer a firmer response to sustained highs. Excludes decelerating highs, sleep, and the post-rescue window; all hard hypo gates still apply. Default OFF. Uses the SAME ENFORCED hypo-gate as the brake floor: engages ONLY while your trailing 14-day time below 63 mg/dL is under 2.0% AND time below 70 mg/dL is under 3.5%, and auto-suspends if either rises.</string>
-
     <string name="boost_v5_aggression_summary">Scales the catch-up dose at meal CONFIRMED. 1.0 = calibrated default; lower = gentler commit dose, higher = more aggressive. Range 0.7-1.3.</string>
     <string name="boost_v5_hypo_caution_summary">Multiplier on the ML hypo-risk damper floor. 1.0 = default; raise toward 2.0 for hypo unawareness or after a recent severe hypo. Range 1.0-2.0.</string>
     <string name="boost_v5_sensitivity_summary">Scales the per-cycle insulin (aggression) budget. 1.0 = default; below 1.0 for sensitive users, above for resistant. Range 0.8–1.2.</string>
@@ -90,8 +187,6 @@
     <string name="boost_activity_steps_30_summary">Steps in 30 min above which user is active. Default: 1200</string>
     <string name="boost_activity_steps_60_summary">Steps in 60 min above which user is active. Default: 1800</string>
     <string name="boost_activity_pct_summary">Profile percentage when active. Default: 80</string>
-
-    <!-- Boost Dynamic ISF -->
     <string name="boost_dynisf_title">Dynamic ISF (TDD-based)</string>
     <string name="boost_use_tdd_summary">Calculate ISF from Total Daily Dose using the logarithmic formula. When disabled, uses profile ISF directly</string>
     <string name="boost_adjust_sensitivity_summary">Adjust sensitivity ratio using 24h TDD / 7D TDD, similar to Autosens. Recommended to start with this off</string>
@@ -105,126 +200,24 @@
     <string name="boost_dynisf_velocity_summary">Controls how much your current blood glucose level affects ISF. At 100%%, ISF is fully adjusted by BG (higher BG = stronger ISF). At 50%%, only half the BG-driven adjustment is applied. At 0%%, BG has no effect and ISF stays at the target-level value regardless of current BG. Default: 100</string>
     <string name="boost_dynisf_bg_cap_title">DynISF BG cap</string>
     <string name="boost_dynisf_bg_cap_summary">BG above this value is softened to reduce ISF aggressiveness at very high BG. Default: 210</string>
-
-    <!-- Boost Preference Screen Sections -->
     <string name="boost_settings_default_aaps">Default AAPS Settings</string>
     <string name="boost_settings_boost_controls">Boost Controls</string>
     <string name="boost_settings_exercise">Exercise Settings</string>
     <string name="boost_settings_safety">Safety Settings</string>
     <string name="boost_settings_summary">AAPS defaults, Boost controls, Dynamic ISF, Exercise, Night Mode, Safety, Advanced</string>
-
-    <string name="openapsma_last_run_label">Last run</string>
-    <string name="openapsma_input_parameters_label">Input parameters</string>
-    <string name="openapsma_glucose_status_label">Glucose status</string>
-    <string name="openapsma_current_temp_label">Current temp</string>
-    <string name="openapsma_iob_data_label">IOB data</string>
-    <string name="openapsma_profile_label">Profile</string>
-    <string name="openapsma_meal_data_label">Meal data</string>
-    <string name="openapsma_request_label">Request</string>
-    <string name="constraints">Constraints</string>
-    <string name="openapsma_autosensdata_label">Autosens data</string>
-    <string name="openapsma_script_debug_data_label">Script debug</string>
     <string name="openapsma_max_basal_summary">This value is called max basal in OpenAPS context</string>
     <string name="openapsma_max_iob_summary">This value is called Max IOB in OpenAPS context\nThis is maximal insulin in [U] APS can deliver at once.</string>
     <string name="openapsama_min_5m_carb_impact_summary">Default value: 3.0 (AMA) or 8.0 (SMB). This is a setting for default carb absorption impact per 5 minutes. The default is an expected 3mg/dl/5min. This affects how fast COB are decayed, and how much carb absorption is assumed in calculating future predicted BG, when BG is falling more than expected, or not rising as much as expected.</string>
     <string name="openapsama_max_daily_safety_multiplier_summary">Default value: 3 This is a key OpenAPS safety cap. What this does is limit your basals to be 3x (in this people) your biggest basal rate. You likely will not need to change this, but you should be aware that’s what is discussed about “3x max daily; 4x current” for safety caps.</string>
     <string name="openapsama_current_basal_safety_multiplier_summary">Default value: 4 This is the other half of the key OpenAPS safety caps, and the other half of “3x max daily; 4x current” of the safety caps. This means your basal, regardless of max basal set on your pump, cannot be any higher than this number times the current level of your basal. This is to prevent people from getting into dangerous territory by setting excessively high max basals before understanding how the algorithm works. Again, the default is 4x; most people will never need to adjust this and are instead more likely to need to adjust other settings if they feel like they are “running into” this safety cap.</string>
     <string name="openapsama_bolus_snooze_dia_divisor_summary">Default value: 2\nBolus snooze is enacted after you do a meal bolus, so the loop won’t counteract with low temps when you’ve just eaten. The example here and default is 2; so a 3 hour DIA means that bolus snooze will be gradually phased out over 1.5 hours (3DIA/2).</string>
-    <string name="openapsama_link_to_preference_json_doc_txt">Attention!\nNormally you do not have to change these values below. Please CLICK HERE and READ the text and make sure you UNDERSTAND it before change any of these values.</string>
-    <string name="openapsama_link_to_preference_json_doc" translatable="false">http://openaps.readthedocs.io/en/latest/docs/walkthrough/phase-3/beyond-low-glucose-suspend.html</string>
     <string name="openapssmb_max_iob_summary">This value is called Max IOB in OpenAPS context\nOpenAPS will not add more insulin if current IOB is greater than this value</string>
     <string name="uam_smb_max_minutes">UAM SMB max minutes</string>
     <string name="carbs_req_threshold_summary">Minimum grams of carbs to display a carbs suggestion alert. Carbs suggestions below this number will not trigger a notification.</string>
     <string name="lgs_threshold_summary">BG value below which insulin is suspended. Default value uses standard target model. User can set value between 60mg/dl (3.3mmol/l) and 100mg/dl(5.5mmol/l). Values below 65/3.6 result in use of default model</string>
-
-    <string name="increasing_max_basal">Increasing max basal value because setting is lower than your max basal in profile</string>
-    <string name="max_basal_multiplier">max basal multiplier</string>
-    <string name="max_daily_basal_multiplier">max daily basal multiplier</string>
-    <string name="smb_disabled_in_preferences">SMB disabled in preferences</string>
-    <string name="uam_disabled_in_preferences">UAM disabled in preferences</string>
-    <string name="autosens_disabled_in_preferences">Autosens disabled in preferences</string>
-
-
-    <string name="limiting_iob">Limiting IOB to %1$.1f U because of %2$s</string>
-    <string name="maxvalueinpreferences">max value in preferences</string>
-    <string name="hardlimit">hard limit</string>
-
-
     <string name="insulin_peak">Peak</string>
-    <!--    Autotune   -->
-    <string name="autotune_peak">Peak</string>
-
-
-    <string name="smb_frequency_exceeded">A bolus was delivered within the last 3 minutes, skipping SMB</string>
-    <string name="pump_not_initialized">Pump not initialized!</string>
-    <string name="zero_basal_not_set">The pump did not accept the zero temp basal. It may still be giving basal insulin. Check the pump.</string>
-    <string name="description_loop">Activate or deactivate the implementation triggering the loop.</string>
-    <string name="no_aps_selected">NO APS SELECTED OR PROVIDED RESULT</string>
-    <string name="ignore5m">Ignore 5m</string>
-    <string name="ignore15m">Ignore 15m</string>
-    <string name="ignore30m">Ignore 30m</string>
-    <string name="carbs_suggestion">Carbs Suggestion</string>
-    <string name="open_loop_new_suggestion">New suggestion available</string>
-    <string name="loop_notification_channel_name">Loop suggestions</string>
-    <string name="loop_notification_channel_silent_name">Loop suggestions during Do Not Disturb</string>
-    <string name="open_loop_suggestion_too_old">This suggestion is too old. Nothing was sent to the pump. Wait for the next one.</string>
-    <string name="basal_set_correctly">Basal set correctly</string>
-    <string name="last_run_label">Last run</string>
-    <string name="loop_aps_label">APS</string>
-    <string name="request_label">Request</string>
-    <string name="loop_constraints_processed_label">After processed constraints</string>
-    <string name="loop_tbr_request_time_label">Temp basal request time</string>
-    <string name="loop_tbr_execution_time_label">Temp basal execution time</string>
-    <string name="loop_tbr_set_by_pump_label">Temp basal set by pump</string>
-    <string name="loop_smb_request_time_label">SMB request time</string>
-    <string name="loop_smb_execution_time_label">SMB execution time</string>
-    <string name="loop_smb_set_by_pump_label">SMB set by pump</string>
     <string name="loop_open_mode_min_change_summary" formatted="false">Open Loop will popup new change request only if change is bigger than this value in %. Default value is 20%</string>
-    <string name="fallback_smb_no_tdd">Fallback to SMB. Not enough TDD data.</string>
-    <string name="fallback_to_isf_no_tdd">Fallback to profile sensitivity. Not enough data. Reason: %1$s</string>
-
-
-    <string name="autotune_description">Help for potential adjustments of profile (ISF, carb ratio, and basal rates)</string>
-    <string name="autotune_default_tune_days_title">Number of days of data</string>
     <string name="autotune_default_tune_days_summary">Default number of days of data to be processed by Autotune (up to 30)</string>
-    <string name="autotune_tunedprofile_name">Tuned</string>
-    <string name="autotune_profile">Profile :</string>
-    <string name="autotune_last_run">Last run :</string>
-    <string name="autotune_warning">Warning :</string>
-    <string name="autotune_ic_warning">Selected profile has %1$d IC values. Autotune will use %2$.2f g/U</string>
-    <string name="autotune_isf_warning">Selected profile has %1$d ISF values. Autotune will use %2$.1f %3$s/U</string>
-    <string name="autotune_error">Error in input data, try to run again autotune or reduce the number of days</string>
-    <string name="autotune_error_more_days">Error in input data, increase the number of days</string>
-    <string name="autotune_warning_during_run">Autotune calculation started, please be patient</string>
-    <string name="autotune_warning_after_run">Check the results carefully before using it!</string>
-    <string name="autotune_partial_result">Partial result day %1$d / %2$d tuned</string>
-    <string name="autotune_result">Result: %1$s</string>
-    <string name="autotune_param">Param</string>
-    <string name="autotune_percent">%</string>
-    <string name="autotune_missing">Missing</string>
-    <string name="autotune_run">Run Autotune</string>
-    <string name="autotune_check_input_profile_button">Check input profile</string>
-    <string name="autotune_compare_profile">Compare profiles</string>
-    <string name="autotune_copy_localprofile_button">Copy to local profile</string>
-    <string name="autotune_update_input_profile_button">Update input profile</string>
-    <string name="autotune_revert_input_profile_button">Revert input profile</string>
-    <string name="autotune_copy_local_profile_message">Create a new local profile from this Autotune Profile?</string>
-    <string name="autotune_update_local_profile_message">Update %1$s profile with Autotune Profile?</string>
-    <string name="autotune_revert_local_profile_message">Revert %1$s profile with Input Profile?</string>
-    <string name="autotune_profile_invalid">Profile invalid</string>
-    <string name="autotune_log_title" translatable="false">|Param|Profile|Tuned|%/Miss.\n</string>
-    <string name="autotune_log_separator" translatable="false">+------------------------------------------\n</string>
-    <string name="autotune_log_peak" translatable="false">| %1$4.4s |\t%2$d |\t%3$d |\n</string>
-    <string name="autotune_log_dia" translatable="false">| %1$4.4s |\t%2$3.1f |\t%3$3.1f |\n</string>
-    <string name="autotune_log_ic_isf" translatable="false">| %1$4.4s | %2$3.3f |\t%3$3.3f |\n</string>
-    <string name="autotune_log_basal" translatable="false">|\t%1$02.0f\t| %2$3.3f |%3$3.3f\t| %5$.0f%% / %4$d\n</string>
-    <string name="autotune_log_sum_basal" translatable="false">|\t∑\t|\t%1$3.1f |\t%2$3.1f |\n</string>
-    <string name="pump_disconnected">Pump disconnected</string>
-
-
-
-    <string name="autoISF_settings_title">AutoISF settings</string>
-    <string name="smb_delivery_settings_title">SMB delivery settings</string>
     <string name="openapsama_autoISF_max_summary">Similar to autosens_max this defines how strong ISF can become.\n\nThe default value 1.0 effectively shuts off this effect.\n\nWARNING: Be extremely careful when using values above 2.5</string>
     <string name="openapsama_autoISF_min_summary">Similar to autosens_min this defines how weak ISF can become.\n\nThe default value 1.0 effectively shuts off this effect.</string>
     <string name="openapsama_dura_ISF_weight_summary">This is the weight applied during longer lasting, elevated glucose plateaus and which strengthens ISF thereby potentially increasing insulin delivery.\n\nThe default value 0.0 effectively shuts off this effect.</string>
@@ -239,14 +232,11 @@
     <string name="openapsama_smb_delivery_ratio_bg_range_summary">Default value: 0. The linearly increasing SMB delivery ratio is mapped to the glucose range [target_bg, target_bg+bg_range].\nAt target_bg the SMB ratio is smb_delivery_ratio_min, at target_bg+bg_range it is smb_delivery_ratio_max\nWith 0 the linearly increasing SMB ratio is disabled and the fixed smb_delivery_ratio is used.</string>
     <string name="openapsama_smb_max_range_extension_summary">Default value: 1 This is another key OpenAPS safety cap, and specifies by what factor you can exceed the regular 120 maxSMB/maxUAM minutes. Increase this experimental value slowly and with caution.</string>
     <string name="openapsama_iob_threshold_percent_summary" formatted="false">Percentage of maxIOB above which SMBs are disabled.\nDefault value: 100%\nWith 100% this feature is effectively disabled.</string>
-
-
     <string name="activity_monitor_title">Activity Monitor</string>
     <string name="activity_monitor_summary">Activity is detected in form of steps as measured by the phone. It does not replace an explicit sport adjustment but is a lower level complement.</string>
     <string name="openapsaimi">"AIMI 3.3"</string>
     <string name="openapsaimi_maxsmb_title">Max SMB LOW BG</string>
     <string name="description_openapsaimi">AIMI loop: adaptive PK/PD, Autodrive V3, physiological assistant (Health Connect + 28-pattern catalogue), optional Recursive Belief Tree (RBT/HTR), and unified hypo-risk alarms. Native Eversense E3/365 and standard CGM sources supported.</string>
-    <!-- ❌ TIME-BASED REACTIVITY TITLES/SUMMARIES REMOVED -->
     <string name="DynISFAdjusthyper_summary"><![CDATA[Increasing this value will increase the speed to send SMB when BG > 120]]></string>
     <string name="DynISFAdjusthyper_title"><![CDATA[DynISF Adjustment factor % BG > 120]]></string>
     <string name="prebolus_meal_mode_summary">If you set a note on the action page with the word "meal", you will receive this value one time as a pre-bolus.</string>
@@ -274,7 +264,6 @@
     <string name="oaps_aimi_enableDeleteLine_title">Enable the possibility to delete one day in ML Training</string>
     <string name="countsteps_watch_title">Step counting watch (if disable, use phone)</string>
     <string name="countsteps_watch_summary">This option enables step counting by receiving data from the watch instead of the phone.</string>
-
     <string name="pref_aimi_steps_source_title">Steps &amp; Heart Rate Data Source</string>
     <string name="pref_aimi_steps_source_wear">Prefer Wear OS (Direct)</string>
     <string name="pref_aimi_steps_source_auto">Auto (Wear OS → Health Connect)</string>
@@ -472,8 +461,6 @@
     <string name="aimi_adv_error_gen">Error generating report</string>
     <string name="aimi_diag_subject">AIMI Diagnostic Report - %1$s</string>
     <string name="aimi_diag_chooser">Send Diagnostic to MTR</string>
-
-
     <string name="user_preferences">Preferences user</string>
     <string name="aimi_core_smb_title">Core parameters</string>
     <string name="aimi_core_smb_summary">Max SMB, weight, carbs, TDD — always active</string>
@@ -488,13 +475,9 @@
     <string name="OApsAIMI_Enable_honeymoon">Child Mode (insulin needs lower than adult)</string>
     <string name="openapsaimi_highBG_maxsmb_title">Max SMB High BG</string>
     <string name="OApsAIMI_Enable_night_title">Night mode: shorter SMB interval at 23:00</string>
-
-    <!-- Learners Section -->
     <string name="oaps_aimi_learners_title">🎓 Learners</string>
     <string name="unified_reactivity_title">Unified Reactivity Learner</string>
     <string name="unified_reactivity_summary">Analyzes TIR/CV%/Hypo every 6h to adapt reactivity (0.6-1.5). Replaces time-bucket reactivity. Exports to CSV in Documents/AAPS.</string>
-
-    <!-- 🚨 Emergency SOS (Hypo) Module -->
     <string name="aimi_sos_title">🚨 Emergency SOS (Hypo)</string>
     <string name="aimi_sos_enable_title">Enable Emergency SOS</string>
     <string name="aimi_sos_enable_summary">Automatically send an SMS with your location and BG if a severe hypo occurs.</string>
@@ -504,16 +487,13 @@
     <string name="aimi_sos_threshold_summary">BG below which the SOS will be triggered (mg/dL).</string>
     <string name="aimi_sos_permissions_title">📍 Grant SMS, Call &amp; Location Permissions</string>
     <string name="aimi_sos_permissions_summary">Tap to authorize AAPS to send SMS, make calls, and access background location for emergencies.</string>
-
     <string name="sos_log_monitoring_start">⚠️ BG dropped below threshold (%1$.1f &lt; %2$.1f). Starting 30 min monitoring...</string>
     <string name="sos_log_sending">🚨 Sending SOS SMS (BG: %1$.1f, Delta: %2$s)</string>
     <string name="sos_log_error_send">SMS send failed</string>
-
     <string name="sos_sms_title_stale">⚠️ AAPS: MISSING DATA ⚠️</string>
     <string name="sos_sms_title_critical">🚨 SOS: CRITICAL HYPO 🚨</string>
     <string name="sos_sms_title_recovery">⚠️ SOS HYPO: RECOVERY PHASE ⚠️</string>
     <string name="sos_sms_title_low">⚠️ SOS LOW BLOOD SUGAR ALERT ⚠️</string>
-
     <string name="sos_sms_label_bg">BLOOD SUGAR</string>
     <string name="sos_sms_label_last_bg">LAST BG</string>
     <string name="sos_sms_label_trend">TREND</string>
@@ -521,7 +501,6 @@
     <string name="sos_sms_label_time">TIME</string>
     <string name="sos_sms_label_pos">Pos</string>
     <string name="sos_sms_pos_not_available">Not available</string>
-
     <string name="sos_sms_footer_stale">" CHECK SENSOR CONNECTION."</string>
     <string name="sos_sms_footer_critical">" TAKE ACTION NOW!"</string>
     <string name="sos_sms_footer_recovery">" BLOOD SUGAR IS RISING — WAIT FOR CONFIRMATION"</string>
@@ -537,12 +516,10 @@
         <item>Manual Selection</item>
         <item>Auto (Labs + Physio) - Experimental</item>
     </string-array>
-
     <string-array name="oaps_aimi_thyroid_mode_values">
         <item>MANUAL</item>
         <item>AUTO</item>
     </string-array>
-
     <string-array name="oaps_aimi_thyroid_status_entries">
         <item>Euthyroid (Normal)</item>
         <item>Mild Hyper</item>
@@ -550,7 +527,6 @@
         <item>Severe Hyper</item>
         <item>Normalizing (High Risk)</item>
     </string-array>
-
     <string-array name="oaps_aimi_thyroid_status_values">
         <item>EUTHYROID</item>
         <item>HYPER_MILD</item>
@@ -558,34 +534,28 @@
         <item>HYPER_SEVERE</item>
         <item>NORMALIZING</item>
     </string-array>
-
     <string-array name="oaps_aimi_thyroid_phase_entries">
         <item>None (Stable Euthyroid)</item>
         <item>Titration (Starting Meds)</item>
         <item>Stable Treatment</item>
         <item>De-escalation (Stopping Meds)</item>
     </string-array>
-
     <string-array name="oaps_aimi_thyroid_phase_values">
         <item>NONE</item>
         <item>TITRATION</item>
         <item>STABLE</item>
         <item>DE_ESCALATION</item>
     </string-array>
-
     <string-array name="oaps_aimi_thyroid_guard_entries">
         <item>Low (Minimal caps)</item>
         <item>Medium (Standard caps)</item>
         <item>High (Strict block on fast drops)</item>
     </string-array>
-
     <string-array name="oaps_aimi_thyroid_guard_values">
         <item>LOW</item>
         <item>MEDIUM</item>
         <item>HIGH</item>
     </string-array>
-
-
     <string name="oaps_aimi_enableMlautoDrive_title">Enable Auto Drive – automatic meal detection – EXPERIMENTAL</string>
     <string name="oaps_aimi_enableMlautoDriveActive_title">Enable Auto Drive V3 – Continuous MPC Engine (DANGER - EXPERIMENTAL)</string>
     <string name="autodrive_prebolus_variables">Prebolus limits and conditions</string>
@@ -600,15 +570,12 @@
     <string name="training_ml_snack_modes_preferences">Snack</string>
     <string name="training_ml_generic_meal_modes_preferences">Generic Meal</string>
     <string name="training_ml_sleep_modes_preferences">Rest</string>
-
     <string name="meal_modes_max_basal_title">Fixed basal 30 min at meal start (U/h)</string>
     <string name="oaps_aimi_ngr_title">Night growth resistance</string>
     <string name="oaps_aimi_ngr_enabled_title">Enable night growth resistance monitor</string>
     <string name="oaps_aimi_ngr_headroom">NGR headroom: +%1$.2fU (limit %2$.2fU).</string>
     <string name="oaps_aimi_ngr_basal_applied">NGR basal boost ×%1$.2f → %2$.2fU/h.</string>
     <string name="oaps_aimi_ngr_smb_applied">NGR SMB boost ×%1$.2f (req %2$.3fU, clamp %3$.3fU).</string>
-
-
     <string name="folder_documents">Documents</string>
     <string name="uam_model_status"> 📦 UAM model: %1$s (%2$s, %3$s)</string>
     <string name="sanitize_info"> 🧹 Sanitize: %1$d incomplete values -&gt; 0</string>
@@ -621,7 +588,6 @@
     <string name="model_missing"> ❌ Model file not found: %1$s</string>
     <string name="model_loaded"> 📦 Model loaded ✓ : %1$s (%2$s KB)</string>
     <string name="model_load_failed"> ❌ Model load failed: %1$s</string>
-
     <string name="log_interpreter_closed">Interpreter closed</string>
     <string name="log_smb_cache_cleared">SMB cache cleared</string>
     <string name="log_tflite_failed">TFLite run failed: %1$s</string>
@@ -629,9 +595,6 @@
     <string name="log_interpreter_initialized">Interpreter initialized from %1$s (%2$s)</string>
     <string name="log_failed_init_uam">Failed to init UAM model: %1$s</string>
     <string name="log_error_closing_interpreter">Error closing interpreter: %1$s</string>
-
-
-
     <string name="bg_drop_high_critical">CRITICAL drop below 85 (%1$.1f mg/dL/h), BASAL STOP;</string>
     <string name="bg_drop_high_warning">Moderate drop below 110 (%1$.1f mg/dL/h), basal reduced 50%%;</string>
     <string name="bg_rapid_rise">Rapid rise detected (delta %1$.0f mg/dL), applying emergency mode; </string>
@@ -655,11 +618,9 @@
     <string name="steps"> | Steps=%1$d</string>
     <string name="heart_rate"> | HR=%1$s bpm</string>
     <string name="smb_disabled">SMB disabled (!microBolusAllowed)</string>
-
     <string name="reason_iob_adjustment_inverted">  • IOB Activity Acceleration: -%1$.1f min\n</string>
     <string name="reason_bio_sync_stress">  • 🔴 Bio-Sync STRESS (HR %1$d, Steps %2$d) ➝ Peak slowed x1.25\n</string>
     <string name="reason_bio_sync_flow">  • 🟢 Bio-Sync FLOW (Steps %1$d, HR %2$d) ➝ Peak faster x%3$.2f\n</string>
-
     <string name="smb_disabled_high_target">SMB disabled due to high temptarget of %1$.0f</string>
     <string name="smb_enabled_always">SMB enabled due to enableSMB_always</string>
     <string name="smb_enabled_for_cob">SMB enabled for COB of %1$.1f</string>
@@ -782,7 +743,6 @@
     <string name="reason_iob_max">IOB %1$.2f &gt; maxIOB %2$.2f</string>
     <string name="reason_bg_dropping">, BG is dropping (delta %1$.0f), setting basal to 0.</string>
     <string name="reason_set_temp_basal">; setting current basal of %1$.2f as temp.</string>
-
     <string name="smb_enabled_meal_mode">SMB enabled: meal mode rising (BG %1$s, Δ=%2$.1f, eventual %3$s)</string>
     <string name="reason_meal_high_iob_relaxed">Meal mode rising: IOB %1$.2f &gt; max %2$.2f → SMB damped to %3$d%%.</string>
     <string name="reason_meal_hold_profile_basal">Meal mode rising: IOB %1$.2f &gt; max %2$.2f → basal kept at profile minimum.\n</string>
@@ -814,24 +774,17 @@
     <string name="honeymoon_small_slope">Honeymoon small slope.</string>
     <string name="honeymoon_meal_slope">Honeymoon meal slope.</string>
     <string name="aimi_plateau_high_boost">Boost =&gt; Hyper greater than 180 stable bg</string>
-
     <string name="hypo_risk_notification_title">Hypo Risk</string>
     <string name="hypo_risk_notification_text">Hypo risk: rapid drop detected. Check your glucose now.</string>
     <string name="aimi_hypo_risk_alarm_summary">AIMI posts a unified URGENT alarm (NotificationId.HYPO_RISK_ALARM) with AAPS alarm sound. Snooze or dismiss from the notification list or dashboard dialog.</string>
     <string name="meal_dinner_maintain">Dinner mode maintain (%.1f floor)</string>
     <string name="reason_bg_dropping_floor">Drop (Δ%1$.1f), safety floor (%2$.2f)</string>
-
-
     <string name="aimi_advisor_score_label_excellent">Excellent</string>
     <string name="aimi_advisor_score_label_good">Bon</string>
     <string name="aimi_advisor_score_label_warning">À améliorer</string>
     <string name="aimi_advisor_score_label_attention">Attention requise</string>
     <string name="aimi_advisor_score_label_critical">Action urgente</string>
-
     <string name="aimi_advisor_recommendations_title">Recommandations</string>
-
-
-
     <string name="aimi_prefs_ai_title">🤖 Assistant AI</string>
     <string name="aimi_prefs_provider_openai">OpenAI</string>
     <string name="aimi_prefs_provider_gemini">Gemini (Flash)</string>
@@ -842,7 +795,6 @@
     <string name="aimi_prefs_claude_model_sonnet5">Claude Sonnet 5.5 (recommended)</string>
     <string name="aimi_prefs_claude_model_fable51">Claude Fable 5.1 (strongest, most expensive)</string>
     <string name="aimi_prefs_claude_model_opus55">Claude Opus 5.5</string>
-    <!-- Tuning context (Advisor) -->
     <string name="aimi_tuning_section_title">TUNING CONTEXT</string>
     <string name="aimi_tuning_section_desc">Choose what you want to improve. Step size adapts to your CGM burden (small / moderate / strong).</string>
     <string name="aimi_tuning_context_meal_rise">Meal rise</string>
@@ -865,7 +817,6 @@
     <string name="aimi_tuning_result_export_skipped">Settings export skipped — enable unattended export and set password in Maintenance.</string>
     <string name="aimi_tuning_result_export_expired">Settings export skipped — export password expired. Re-enter it in Maintenance.</string>
     <string name="aimi_tuning_result_export_failed">Settings export failed — check Maintenance export settings.</string>
-
     <string name="aimi_prefs_openai_key_title">OpenAI API Key</string>
     <string name="aimi_prefs_openai_key_summary">Enter your OpenAI API Key (sk-...)</string>
     <string name="aimi_prefs_gemini_key_title">Gemini API Key</string>
@@ -874,7 +825,6 @@
     <string name="aimi_prefs_deepseek_key_summary">Enter your DeepSeek API Key</string>
     <string name="aimi_prefs_claude_key_title">Claude API Key</string>
     <string name="aimi_prefs_claude_key_summary">Enter your Anthropic Claude API Key</string>
-   <!-- AIMI ADVISOR STRINGS -->
     <string name="aimi_advisor_title">AIMI Advisor</string>
     <string name="aimi_adv_loading_details" comment="Shown under the main Advisor report while RBT/T3c history sections load">Loading detailed history…</string>
     <string name="aimi_adv_loading">Analyzing...</string>
@@ -911,28 +861,23 @@
     <string name="aimi_adv_oref_user_personal_ok">Personal on-device signals (informational, not treatment advice): hypo-related ≈%1$d%%, hyper-related ≈%2$d%%. Discuss persistent issues with your care team.</string>
     <string name="aimi_adv_oref_user_personal_uncalibrated">Personal on-device model: trained. Its score is still an internal number. It has not been checked against real outcomes, so it is not shown as a risk percentage and it does not change any suggestion. Talk to your care team about patterns that keep coming back.</string>
     <string name="aimi_adv_section_coach">COACH IA</string>
-
     <string name="aimi_coach_title">AI Coach</string>
     <string name="aimi_coach_loading">Generating personalized recommendations...</string>
     <string name="aimi_coach_placeholder">Set up an OpenAI or Gemini API key in the preferences to enable the AI Coach.</string>
     <string name="aimi_coach_error">Error retrieving AI recommendations.</string>
-
     <string name="aimi_adv_analysis_intro_excellent">Great job! Your results are impressive.</string>
     <string name="aimi_adv_analysis_intro_good">Good work, but a few adjustments could be made.</string>
     <string name="aimi_adv_analysis_intro_poor">Please note that adjustments are needed to improve the balance.</string>
     <string name="aimi_adv_analysis_issues_header">Identified areas of concern:</string>
     <string name="aimi_adv_analysis_all_good">No major issues were detected.</string>
     <string name="aimi_adv_generated_footer">Generated on %1$s • OpenAPS AIMI</string>
-
     <string name="aimi_advisor_model_title">Choose the AI model</string>
-
     <string name="aimi_adv_rec_hypos_desc">Detected %1$d%% of time below 54 mg/dL. Recommendation to reduce the sensitivity.</string>
     <string name="aimi_adv_rec_control_desc">Shooting %1$d%% below target. Suggestion: increase aggressiveness.</string>
     <string name="aimi_adv_rec_hypers_desc">Time &gt; 180 is too high (%1$d%%). Check your meal ratios.</string>
     <string name="aimi_adv_rec_basal_desc">The basal rate (%1$d%%) is high. Check to see if your basal rate is correct.</string>
     <string name="aimi_adv_rec_profile_ok_title">Excellent Profile</string>
     <string name="aimi_adv_rec_profile_ok_desc">No major adjustments are necessary.</string>
-
     <string name="aimi_adv_rec_oref_isf_hypo_title">Hypo pattern: discuss ISF with your care team</string>
     <string name="aimi_adv_rec_oref_isf_hypo_desc">On-device OREF/ML marks hypo priority. About %1$s%% of CGM time was below 70 mg/dL. Ask your clinician whether a modestly higher ISF (more mg/dL per unit = gentler corrections) fits your profile—avoid abrupt one-step jumps.</string>
     <string name="aimi_adv_rec_oref_isf_hyper_title">High pattern: ISF direction with your team</string>
@@ -949,7 +894,6 @@
     <string name="aimi_adv_rec_oref_autodrive_mpc_desc">AutoDrive is on. Current MPC insulin-per-kg step is %1$s (preference). If highs persist without lows, discuss a cautious increase with your team; do not escalate repeatedly without review.</string>
     <string name="aimi_adv_rec_oref_autodrive_mpc_hypo_title">AutoDrive: lean toward less aggressive MPC</string>
     <string name="aimi_adv_rec_oref_autodrive_mpc_hypo_desc">Frequent lows while AutoDrive is on (MPC step %1$s). Discuss reducing MPC aggressiveness with your clinician before any further increases.</string>
-
     <string name="aimi_adv_rec_pkpd_relief_reduce_title">Lower PKPD relief floor (hypo context)</string>
     <string name="aimi_adv_rec_pkpd_relief_reduce_desc">Relief minimum factor is %1$s with elevated time below 70. Consider stepping toward ~%2$s with supervision, then reassess—tuning goes both ways.</string>
     <string name="aimi_adv_rec_redcarpet_reduce_title">Lower Red Carpet restore threshold (hypo context)</string>
@@ -966,13 +910,11 @@
     <string name="aimi_adv_rec_basal_low_desc">Basal is %1$s%% of TDD (%2$.1f U of %3$.0f U/day) — below the 40–50%% target. Low basal forces AIMI to rely heavily on SMBs for coverage, increasing stacking risk. Review basal segments with your clinician.</string>
     <string name="aimi_adv_rec_basal_high_title">Basal ratio above target range</string>
     <string name="aimi_adv_rec_basal_high_desc">Basal is %1$s%% of TDD (%2$.1f U of %3$.0f U/day) — above the 40–50%% target. High baseline basal increases nocturnal hypo risk. Review overnight and daytime segments with your team.</string>
-
     <string name="aimi_pkpd_title_enable">Activation PK/PD</string>
     <string name="aimi_pkpd_title_dia">Duration of action (DIA)</string>
     <string name="aimi_pkpd_title_peak">Peak activity</string>
     <string name="aimi_pkpd_title_isf">Sensitivity Factor (ISF)</string>
     <string name="aimi_pkpd_title_damping">Amortissement SMB</string>
-
     <string name="aimi_pkpd_advisor_disabled">PKPD is disabled when the TIR is low. Enabling is recommended for dynamic learning.</string>
     <string name="aimi_pkpd_hyper_dia">Persistent hyperglycemia: Reduce the daily insulin dose (from %1$s to %2$sh) to speed up the effect.</string>
     <string name="aimi_pkpd_hyper_peak">Postprandial hyperglycemia: Advance the peak (%1$s min) for greater responsiveness.</string>
@@ -983,9 +925,6 @@
     <string name="aimi_pkpd_hypo_isf_reduce">Frequent lows with high ISF-fusion headroom: consider lowering max fusion from %1$sx to ~%2$sx with your clinician to cap aggressive corrections.</string>
     <string name="aimi_pkpd_hyper_damping_reduce">Persistent highs with strong SMB tail damping (floor %1$s): if hypos are rare, consider weakening the damping by raising the tail floor to ~%2$s to allow more late delivery.</string>
     <string name="aimi_meal_advisor_title">AIMI Meal Advisor</string>
-
-
-    <!-- AI Decision Auditor -->
     <string name="aimi_auditor_mode_title">Auditor Mode</string>
     <string name="aimi_auditor_mode_audit_only">Audit only (log verdicts)</string>
     <string name="aimi_auditor_mode_soft_modulation">Soft modulation (apply if confident)</string>
@@ -1020,7 +959,6 @@
     <string name="aimi_auditor_in_app_notification_summary" comment="%1$s=short verdict or status summary. Example: SOFTEN — see full report">Auditor: %1$s</string>
     <string name="aimi_auditor_indicator_processing">Analysis in progress, please wait…</string>
     <string name="aimi_auditor_indicator_idle">Auditor will activate at the next trigger</string>
-
     <string name="context_title">AIMI Context</string>
     <string name="context_description">Describe your current situation to help AIMI adapt insulin delivery</string>
     <string name="context_patient_state_title">Current AIMI Understanding</string>
@@ -1090,8 +1028,6 @@
     <string name="aimi_learner_time_to_full_label">Time to 100%:</string>
     <string name="aimi_learner_time_to_full">Time to full effectiveness: ~%1$s hours</string>
     <string name="aimi_learner_disabled_badge">(disabled)</string>
-
-    <!-- Learner descriptions -->
     <string name="aimi_learner_governance_name">Basal Neural Governance</string>
     <string name="aimi_learner_governance_desc">Monitors hypo/hyper rates to decide whether to keep, hold conservative, or allow gentle basal/aggressiveness increases. Uses noise-weighted sample window (288 samples = 24h) with confidence scoring. Starts in WARMUP state until 36 samples (~3h) collected.</string>
     <string name="aimi_learner_reactivity_name">Unified Reactivity Learner</string>
@@ -1338,19 +1274,14 @@
     <string name="aimi_control_center_autonomy_recommendations">Recommendations</string>
     <string name="aimi_control_center_autonomy_assisted">Assisted application</string>
     <string name="aimi_control_center_autonomy_controlled">Controlled authority</string>
-
-
     <string name="endo_preferences_title">Endometriosis Settings</string>
     <string name="endo_enable_title">Enable Endometriosis Logic</string>
     <string name="aimi_iob_surveillance_guard_title">IOB surveillance (anti-stacking)</string>
     <string name="aimi_iob_surveillance_guard_summary">When BG is above target with meaningful IOB, the trend is no longer a fast rise (plateau), and predictions point downward, SMB is capped and temp basal is slightly favoured so onboard insulin can act—without blocking sharp rises or strong meal absorption (COB/UAM). Meal-rise bypass: Δ≥2.0 or short-avg≥2.5 mg/dL/5m while meal-priority context is on. Constants: InsulinStackingStance.kt. Analytics: adjustments.iob_surveillance in Documents/AAPS/AIMI_Decisions.jsonl each loop.</string>
     <string name="aimi_iob_surveillance_applied">IOB surveillance: high active insulin and falling prediction — SMB reduced; prefer TBR. Wait for stacked insulin to work.</string>
     <string name="aimi_t3c_settings_title">T3C Brittle Mode Settings</string>
-
     <string name="oaps_aimi_adaptive_basal_title">Universal Adaptive Basal</string>
     <string name="aimi_tube_advanced_title">Straight-line tube (tuning)</string>
-
-
     <string name="aimi_auditor_verdict_disabled">AI Auditor is disabled. Enable it in AIMI settings.</string>
     <string name="aimi_auditor_verdict_enabled">Auditor enabled — waiting for first cycle.</string>
     <string name="aimi_auditor_verdict_offline_noapikey">No API key configured. Add your AI provider key in AIMI → Auditor settings.</string>
@@ -1378,8 +1309,6 @@
     <string name="aimi_auditor_section_risk">RISK FLAGS</string>
     <string name="aimi_auditor_section_evidence">EVIDENCE</string>
     <string name="aimi_auditor_section_debug">DEBUG CHECKS</string>
-
-
     <string name="autoisf_advisor_title">AutoISF Advisor</string>
     <string name="autoisf_advisor_summary">Analyze your AutoISF settings and get tuning recommendations</string>
     <string name="autoisf_adv_loading">Analyzing…</string>
@@ -1398,11 +1327,9 @@
     <string name="advisor_cooldown_dh">%1$dd %2$dh</string>
     <string name="advisor_cooldown_hm">%1$dh %2$dm</string>
     <string name="advisor_cooldown_m">%1$dm</string>
-
     <string name="oaps_aimi_adaptive_basal_summary">Automatically scale standard basal rates based on neural insights (for all users).</string>
     <string name="oaps_aimi_adaptive_basal_max_scaling_title">Max Adaptive Scaling</string>
     <string name="oaps_aimi_adaptive_basal_max_scaling_summary">Maximum multiplier allowed for adaptive basal scaling (e.g. 1.5x).</string>
-    <!-- Hormonitor study data viewer -->
     <string name="aimi_hormonitor_viewer_title">Hormonitor — study data</string>
     <string name="aimi_hormonitor_viewer_summary">Browse the exported study data day by day: time-in-range, decisions, and how the tree/Harmonia, physio and hormonal context were deployed.</string>
     <string name="aimi_hormonitor_viewer_empty">No Hormonitor study files found yet.</string>
@@ -1444,8 +1371,6 @@
     <string name="aimi_hormonitor_hypo_suppressed">Predictive hypo suppressed</string>
     <string name="aimi_hormonitor_composite_min">Composite min</string>
     <string name="aimi_hormonitor_mean">mean</string>
-
-    <!-- Aimi Adaptation Status (Lab) -->
     <string name="aimi_adaptation_status_title">AIMI adaptation status</string>
     <string name="aimi_adaptation_status_lab_entry_title">Adaptation status</string>
     <string name="aimi_adaptation_status_lab_entry_summary">View the adaptation phase and metrics of each AIMI learning module</string>
@@ -1458,8 +1383,6 @@
     <string name="aimi_adaptation_freshness_now">now</string>
     <string name="aimi_adaptation_freshness_minutes" comment="%1$d=minutes">%1$d min</string>
     <string name="aimi_adaptation_freshness_hours" comment="%1$d=hours">%1$d h</string>
-
-    <!-- Aimi Adaptation Status — module names -->
     <string name="aimi_adaptation_module_basal_neural_governance">Basal neural governance</string>
     <string name="aimi_adaptation_module_unified_reactivity">Unified reactivity</string>
     <string name="aimi_adaptation_module_basal_multi_scale">Multi-scale basal</string>
@@ -1469,8 +1392,6 @@
     <string name="aimi_adaptation_module_wcycle">Women\'s cycle</string>
     <string name="aimi_adaptation_module_peak_governor">Peak governor</string>
     <string name="aimi_adaptation_module_dia_governor">DIA governor</string>
-
-    <!-- Aimi Adaptation Status — phases -->
     <string name="aimi_adaptation_phase_disabled">Disabled</string>
     <string name="aimi_adaptation_phase_waiting">Waiting</string>
     <string name="aimi_adaptation_phase_learning">Learning</string>
@@ -1478,8 +1399,6 @@
     <string name="aimi_adaptation_phase_active">Active</string>
     <string name="aimi_adaptation_phase_stale">Stale</string>
     <string name="aimi_adaptation_phase_blocked">Blocked</string>
-
-    <!-- Aimi Adaptation Status — reasons -->
     <string name="aimi_adaptation_reason_feature_disabled">Feature is disabled</string>
     <string name="aimi_adaptation_reason_waiting_for_samples">Waiting for samples</string>
     <string name="aimi_adaptation_reason_waiting_for_events">Waiting for events</string>
@@ -1494,14 +1413,10 @@
     <string name="aimi_adaptation_reason_context_blocked">Context blocked</string>
     <string name="aimi_adaptation_reason_dependency_disabled">Dependency disabled</string>
     <string name="aimi_adaptation_reason_no_result">No result</string>
-
-    <!-- Aimi Adaptation Status — evidence types -->
     <string name="aimi_adaptation_evidence_samples">Samples</string>
     <string name="aimi_adaptation_evidence_events">Events</string>
     <string name="aimi_adaptation_evidence_feedbacks">Feedbacks</string>
     <string name="aimi_adaptation_evidence_observations">Observations</string>
-
-    <!-- Aimi Adaptation Status — metric names -->
     <string name="aimi_adaptation_metric_sample_count">Sample count</string>
     <string name="aimi_adaptation_metric_short_buffer_count">Short buffer count</string>
     <string name="aimi_adaptation_metric_medium_buffer_count">Medium buffer count</string>
@@ -1537,8 +1452,6 @@
     <string name="aimi_adaptation_metric_effective_value">Effective value</string>
     <string name="aimi_adaptation_metric_prior_value">Prior value</string>
     <string name="aimi_adaptation_metric_learned_value">Learned value</string>
-
-    <!-- Aimi Adaptation Status — metric value formats -->
     <string name="aimi_adaptation_metric_value_count" comment="%1$.0f=a whole-number count. Example: 12">%1$.0f</string>
     <string name="aimi_adaptation_metric_value_hours" comment="%1$.1f=a duration in hours. Example: 6.0 h">%1$.1f h</string>
     <string name="aimi_adaptation_metric_value_minutes" comment="%1$.0f=a duration in minutes. Example: 55 min">%1$.0f min</string>
@@ -1549,17 +1462,12 @@
     <string name="boost_post_exercise_recovery_title">Post-Exercise Recovery</string>
     <string name="boost_night_mode_smb_disabled">SMB disabled by Boost Night Mode</string>
     <string name="boost_decision_title">BOOST Decision</string>
-
-    <!-- BOOST algorithm -->
     <string name="openaps_boost_v6">OpenAPS BOOST V6</string>
     <string name="openaps_simple">OpenAPS Simple</string>
     <string name="description_simple">Simple: Boost V6 engine with an active layer that scales the SMB (0.5x to 1.5x) and adds a preset mini pre-bolus and burst. Controlled by notes, no settings. Experimental.</string>
     <string name="description_boost_v6">BOOST V6 Observe-Confirm-Commit dosing pipeline with meal hypothesis state machine</string>
-
-    <!-- AIMI meal mode settings screen -->
     <string name="aimi_mode_activate_title" comment="%1$s = mode name: Breakfast, Lunch, Dinner or High Carb">Activate %1$s mode?</string>
     <string name="aimi_mode_activate_message" comment="%1$s = mode name, %2$d = mode length in minutes. Note is a database entry.">This will add a note \"%1$s\" for %2$d minutes. AIMI will then dose the meal.</string>
     <string name="aimi_mode_activated" comment="%1$s = mode name, %2$d = mode length in minutes">%1$s mode is on for %2$d minutes.</string>
     <string name="aimi_mode_error" comment="%1$s = technical error text from the system">Could not activate the mode: %1$s</string>
-
 </resources>

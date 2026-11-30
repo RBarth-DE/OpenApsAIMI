@@ -9,10 +9,12 @@
     <!-- Overview -->
     <!-- overview moved to core:ui module -->
     <!--    OverviewMenu-->
+    <string name="basal_shortname">BAS</string>
     <!--    Iob-->
     <!--    PersistentNotification-->
     <string name="description_persistent_notification">Zeigt eine fortlaufende Benachrichtigung mit einer kurzen Übersicht darüber, was dein Loop derzeit tut</string>
     <string name="old_data">VERALTETE DATEN</string>
+    <string name="notification_iob_short">%1$.1f IE</string>
     <string name="disabled_loop">Loop deaktiviert</string>
     <string name="units_colon">Einheiten:</string>
     <string name="missing_profile_name">Fehlender Profilname</string>
@@ -60,7 +62,6 @@
     <string name="overview_show_basals">Basal</string>
     <string name="overview_show_abs_insulin">Gesamtinsulin</string>
     <string name="prediction_shortname">PRED</string>
-    <string name="basal_shortname">BAS</string>
     <string name="treatments_shortname">BEH</string>
     <string name="classic_description">Ursprüngliches Erscheinungsbild</string>
     <string name="lowres_description">Darstellung niedrige Auflösung</string>

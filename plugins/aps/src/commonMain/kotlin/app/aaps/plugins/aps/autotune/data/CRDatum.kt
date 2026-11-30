@@ -1,8 +1,8 @@
 package app.aaps.plugins.aps.autotune.data
 
 import app.aaps.core.interfaces.utils.DateUtil
-import app.aaps.core.utils.lenientDouble
-import app.aaps.core.utils.lenientStringOrNull
+import app.aaps.plugins.aps.autotune.NonFiniteNumberException
+import app.aaps.plugins.aps.autotune.finite
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -27,28 +27,35 @@ class CRDatum {
         this.dateUtil = dateUtil
     }
 
-    /** A key that is absent leaves the field at its current value, as the old `has()` guard did. */
+    /** Reads a value of an oref0 prep file. A value of the wrong type ends the reading, as `org.json` did. */
     constructor(json: JsonObject, dateUtil: DateUtil) {
         this.dateUtil = dateUtil
-        crInitialIOB = json.lenientDouble("CRInitialIOB", crInitialIOB)
-        crInitialBG = json.lenientDouble("CRInitialBG", crInitialBG)
-        crInitialCarbTime = json.lenientStringOrNull("CRInitialCarbTime")?.let { dateUtil.fromISODateString(it) } ?: crInitialCarbTime
-        crEndIOB = json.lenientDouble("CREndIOB", crEndIOB)
-        crEndBG = json.lenientDouble("CREndBG", crEndBG)
-        crEndTime = json.lenientStringOrNull("CREndTime")?.let { dateUtil.fromISODateString(it) } ?: crEndTime
-        crCarbs = json.lenientDouble("CRCarbs", crCarbs)
-        crInsulin = json.lenientDouble("CRInsulin", crInsulin)
+        try {
+            if (json.containsKey("CRInitialIOB")) crInitialIOB = json.double("CRInitialIOB")
+            if (json.containsKey("CRInitialBG")) crInitialBG = json.double("CRInitialBG")
+            if (json.containsKey("CRInitialCarbTime")) crInitialCarbTime = dateUtil.fromISODateString(json.string("CRInitialCarbTime"))
+            if (json.containsKey("CREndIOB")) crEndIOB = json.double("CREndIOB")
+            if (json.containsKey("CREndBG")) crEndBG = json.double("CREndBG")
+            if (json.containsKey("CREndTime")) crEndTime = dateUtil.fromISODateString(json.string("CREndTime"))
+            if (json.containsKey("CRCarbs")) crCarbs = json.double("CRCarbs")
+            if (json.containsKey("CRInsulin")) crInsulin = json.double("CRInsulin")
+        } catch (_: OrgJsonReadException) {
+        }
     }
 
+    /** A value JSON cannot hold ends the object there, as the `JSONException` of `org.json` did. */
     fun toJSON(): JsonObject = buildJsonObject {
-        put("CRInitialIOB", crInitialIOB)
-        put("CRInitialBG", crInitialBG.toInt())
-        put("CRInitialCarbTime", dateUtil.toISOString(crInitialCarbTime))
-        put("CREndIOB", crEndIOB)
-        put("CREndBG", crEndBG.toInt())
-        put("CREndTime", dateUtil.toISOString(crEndTime))
-        put("CRCarbs", crCarbs.toInt())
-        put("CRInsulin", crInsulin)
+        try {
+            put("CRInitialIOB", finite(crInitialIOB))
+            put("CRInitialBG", crInitialBG.toInt())
+            put("CRInitialCarbTime", dateUtil.toISOString(crInitialCarbTime))
+            put("CREndIOB", finite(crEndIOB))
+            put("CREndBG", crEndBG.toInt())
+            put("CREndTime", dateUtil.toISOString(crEndTime))
+            put("CRCarbs", crCarbs.toInt())
+            put("CRInsulin", finite(crInsulin))
+        } catch (_: NonFiniteNumberException) {
+        }
     }
 
     fun equals(obj: CRDatum): Boolean {

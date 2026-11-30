@@ -5,10 +5,8 @@ import app.aaps.core.data.model.TrendArrow
 import app.aaps.core.data.time.T
 import app.aaps.core.data.time.systemUtcOffsetAt
 import app.aaps.core.interfaces.utils.DateUtil
-import app.aaps.core.utils.lenientDouble
-import app.aaps.core.utils.lenientInt
-import app.aaps.core.utils.lenientLong
-import app.aaps.core.utils.lenientStringOrNull
+import app.aaps.plugins.aps.autotune.NonFiniteNumberException
+import app.aaps.plugins.aps.autotune.finite
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -37,18 +35,21 @@ class BGDatum {
         this.dateUtil = dateUtil
     }
 
-    /** A key that is absent leaves the field at its current value, as the old `has()` guard did. */
+    /** Reads a value of an oref0 prep file. A value of the wrong type ends the reading, as `org.json` did. */
     constructor(json: JsonObject, dateUtil: DateUtil) {
         this.dateUtil = dateUtil
-        //if (json.has("_id")) id = json.getLong("_id")
-        date = json.lenientLong("date", date)
-        value = json.lenientDouble("sgv", value)
-        json.lenientStringOrNull("direction")?.let { direction = TrendArrow.fromString(it) }
-        deviation = json.lenientDouble("deviation", deviation)
-        bgi = json.lenientDouble("BGI", bgi)
-        avgDelta = json.lenientDouble("avgDelta", avgDelta)
-        mealAbsorption = json.lenientStringOrNull("mealAbsorption") ?: mealAbsorption
-        mealCarbs = json.lenientInt("mealCarbs", mealCarbs)
+        try {
+            //if (json.has("_id")) id = json.getLong("_id")
+            if (json.containsKey("date")) date = json.long("date")
+            if (json.containsKey("sgv")) value = json.double("sgv")
+            if (json.containsKey("direction")) direction = TrendArrow.fromString(json.string("direction"))
+            if (json.containsKey("deviation")) deviation = json.double("deviation")
+            if (json.containsKey("BGI")) bgi = json.double("BGI")
+            if (json.containsKey("avgDelta")) avgDelta = json.double("avgDelta")
+            if (json.containsKey("mealAbsorption")) mealAbsorption = json.string("mealAbsorption")
+            if (json.containsKey("mealCarbs")) mealCarbs = json.int("mealCarbs")
+        } catch (_: OrgJsonReadException) {
+        }
     }
 
     constructor(glucoseValue: GV, dateUtil: DateUtil) {
@@ -60,27 +61,27 @@ class BGDatum {
         this.bgReading = glucoseValue
     }
 
+    /** A value JSON cannot hold ends the object there, as the `JSONException` of `org.json` did. */
     fun toJSON(mealData: Boolean): JsonObject = buildJsonObject {
-        // `org.json` wrote the enum through `toString()`, which is its name - written as `.name` here
-        // so the exported file keeps the exact bytes it has always had.
         val utcOffset = T.msecs(systemUtcOffsetAt(dateUtil.now())).hours()
-        put("_id", id)
-        put("date", date)
-        put("dateString", dateUtil.toISOAsUTC(date))
-        put("sgv", value)
-        // Written only when there is one: `org.json` drops a key whose value is null, so an absent
-        // direction produced no `direction` key at all. `.name` keeps the exact text it wrote.
-        direction?.let { put("direction", it.name) }
-        put("type", "sgv")
-        put("sysTime", dateUtil.toISOAsUTC(date))
-        put("utcOffset", utcOffset)
-        put("glucose", value)
-        put("avgDelta", avgDelta)
-        put("BGI", bgi)
-        put("deviation", deviation)
-        if (mealData) {
-            put("mealAbsorption", mealAbsorption)
-            put("mealCarbs", mealCarbs)
+        try {
+            put("_id", id)
+            put("date", date)
+            put("dateString", dateUtil.toISOAsUTC(date))
+            put("sgv", finite(value))
+            direction?.let { put("direction", it.name) }
+            put("type", "sgv")
+            put("sysTime", dateUtil.toISOAsUTC(date))
+            put("utcOffset", utcOffset)
+            put("glucose", finite(value))
+            put("avgDelta", finite(avgDelta))
+            put("BGI", finite(bgi))
+            put("deviation", finite(deviation))
+            if (mealData) {
+                put("mealAbsorption", mealAbsorption)
+                put("mealCarbs", mealCarbs)
+            }
+        } catch (_: NonFiniteNumberException) {
         }
     }
 

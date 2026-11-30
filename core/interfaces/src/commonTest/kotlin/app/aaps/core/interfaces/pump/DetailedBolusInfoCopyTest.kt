@@ -34,6 +34,7 @@ class DetailedBolusInfoCopyTest {
         glucoseType = TE.MeterType.FINGER
         bolusType = BS.Type.SMB
         carbsDuration = 3_600_000L
+        eCarbs = ECarbs(grams = 35, timestamp = 1_700_003_600_000L, durationHours = 3, delayMinutes = 60)
         pumpType = PumpType.ACCU_CHEK_COMBO
         pumpSerial = "serial-1"
         bolusPumpId = 42L
@@ -59,6 +60,7 @@ class DetailedBolusInfoCopyTest {
         assertEquals(original.glucoseType, copy.glucoseType)
         assertEquals(original.bolusType, copy.bolusType)
         assertEquals(original.carbsDuration, copy.carbsDuration)
+        assertEquals(original.eCarbs, copy.eCarbs)
         assertEquals(original.pumpType, copy.pumpType)
         assertEquals(original.pumpSerial, copy.pumpSerial)
         assertEquals(original.bolusPumpId, copy.bolusPumpId)
@@ -89,5 +91,15 @@ class DetailedBolusInfoCopyTest {
         val copy = populated().copy()
 
         assertEquals(1_700_000_005_000L, copy.createBolus(iCfg = ICfg("", 0, 0)).timestamp)
+    }
+
+    @Test
+    fun createECarbs_isTheExtendedPartWithItsOwnTimeAndDuration() {
+        val eCarbs = populated().createECarbs()
+
+        assertThat(eCarbs.amount).isEqualTo(35.0)
+        assertThat(eCarbs.timestamp).isEqualTo(1_700_003_600_000L)
+        assertThat(eCarbs.duration).isEqualTo(3 * 3_600_000L)
+        assertThat(eCarbs.notes).isEqualTo("note")
     }
 }

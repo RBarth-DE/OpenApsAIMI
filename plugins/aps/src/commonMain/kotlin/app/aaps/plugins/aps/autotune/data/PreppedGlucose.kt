@@ -1,7 +1,7 @@
 package app.aaps.plugins.aps.autotune.data
 
 import app.aaps.core.interfaces.utils.DateUtil
-import kotlinx.serialization.json.Json
+import app.aaps.plugins.aps.autotune.OrgJsonText
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonArray
@@ -33,6 +33,7 @@ import kotlinx.serialization.json.put
         this.dateUtil = dateUtil
     }
 
+    /** Reads an oref0 prep file. A list that is missing or not a list ends the reading, as `org.json` did. */
     constructor(json: JsonObject?, dateUtil: DateUtil) {
         if (json == null) return
         this.dateUtil = dateUtil
@@ -40,40 +41,51 @@ import kotlinx.serialization.json.put
         csfGlucoseData = ArrayList()
         isfGlucoseData = ArrayList()
         basalGlucoseData = ArrayList()
-        crData = jsonCRDataToList(json["CRData"] as? JsonArray)
-        csfGlucoseData = jsonGlucoseDataToList(json["CSFGlucoseData"] as? JsonArray)
-        isfGlucoseData = jsonGlucoseDataToList(json["ISFGlucoseData"] as? JsonArray)
-        basalGlucoseData = jsonGlucoseDataToList(json["basalGlucoseData"] as? JsonArray)
+        try {
+            crData = jsonCRDataToList(json.array("CRData"))
+            csfGlucoseData = jsonGlucoseDataToList(json.array("CSFGlucoseData"))
+            isfGlucoseData = jsonGlucoseDataToList(json.array("ISFGlucoseData"))
+            basalGlucoseData = jsonGlucoseDataToList(json.array("basalGlucoseData"))
+        } catch (_: OrgJsonReadException) {
+        }
     }
 
-    private fun jsonGlucoseDataToList(array: JsonArray?): List<BGDatum> {
+    private fun jsonGlucoseDataToList(array: JsonArray): List<BGDatum> {
         val bgData: MutableList<BGDatum> = ArrayList()
-        array?.forEach { element ->
-            (element as? JsonObject)?.let { bgData.add(BGDatum(it, dateUtil)) }
+        for (index in array.indices) {
+            try {
+                val o = array.obj(index)
+                bgData.add(BGDatum(o, dateUtil))
+            } catch (_: Exception) {
+            }
         }
         return bgData
     }
 
-    private fun jsonCRDataToList(array: JsonArray?): List<CRDatum> {
+    private fun jsonCRDataToList(array: JsonArray): List<CRDatum> {
         val crData: MutableList<CRDatum> = ArrayList()
-        array?.forEach { element ->
-            (element as? JsonObject)?.let { crData.add(CRDatum(it, dateUtil)) }
+        for (index in array.indices) {
+            try {
+                val o = array.obj(index)
+                crData.add(CRDatum(o, dateUtil))
+            } catch (_: Exception) {
+            }
         }
         return crData
     }
 
+    /** The text of an oref0 prep file, written as `org.json` wrote it. See [OrgJsonText]. */
     fun toString(indent: Int): String {
         val json = buildJsonObject {
-            put("CRData", buildJsonArray { crData.forEach { add(it.toJSON()) } })
-            put("CSFGlucoseData", buildJsonArray { csfGlucoseData.forEach { add(it.toJSON(true)) } })
-            put("ISFGlucoseData", buildJsonArray { isfGlucoseData.forEach { add(it.toJSON(false)) } })
-            put("basalGlucoseData", buildJsonArray { basalGlucoseData.forEach { add(it.toJSON(false)) } })
+            put("CRData", buildJsonArray { for (crd in crData) add(crd.toJSON()) })
+            put("CSFGlucoseData", buildJsonArray { for (bgd in csfGlucoseData) add(bgd.toJSON(true)) })
+            put("ISFGlucoseData", buildJsonArray { for (bgd in isfGlucoseData) add(bgd.toJSON(false)) })
+            put("basalGlucoseData", buildJsonArray { for (bgd in basalGlucoseData) add(bgd.toJSON(false)) })
             if (diaDeviations.isNotEmpty() || peakDeviations.isNotEmpty()) {
-                put("diaDeviations", buildJsonArray { diaDeviations.forEach { add(it.toJSON()) } })
-                put("peakDeviations", buildJsonArray { peakDeviations.forEach { add(it.toJSON()) } })
+                put("diaDeviations", buildJsonArray { for (diad in diaDeviations) add(diad.toJSON()) })
+                put("peakDeviations", buildJsonArray { for (peakd in peakDeviations) add(peakd.toJSON()) })
             }
         }
-        return if (indent != 0) Json { prettyPrint = true; prettyPrintIndent = " ".repeat(indent) }.encodeToString(JsonObject.serializer(), json)
-        else json.toString()
+        return OrgJsonText.render(json, indent)
     }
 }

@@ -1,10 +1,11 @@
 package app.aaps.plugins.aps.autotune.data
 
-import app.aaps.plugins.aps.autotune.asOrgJson
+import app.aaps.plugins.aps.autotune.toKotlinx
+import app.aaps.plugins.aps.autotune.toOrgJson
+
 import app.aaps.shared.tests.TestBaseWithProfile
 import com.google.common.truth.Truth.assertThat
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
+import org.json.JSONObject
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.whenever
 
@@ -30,7 +31,7 @@ class CRDatumTest : TestBaseWithProfile() {
         whenever(dateUtil.fromISODateString("2021-01-01T00:00:00.000Z")).thenReturn(1609459200000L)
         whenever(dateUtil.fromISODateString("2021-01-01T04:00:00.000Z")).thenReturn(1609473600000L)
 
-        val json = buildJsonObject {
+        val json = JSONObject().apply {
             put("CRInitialIOB", 2.5)
             put("CRInitialBG", 120.0)
             put("CRInitialCarbTime", "2021-01-01T00:00:00.000Z")
@@ -41,7 +42,7 @@ class CRDatumTest : TestBaseWithProfile() {
             put("CRInsulin", 3.0)
         }
 
-        val crDatum = CRDatum(json, dateUtil)
+        val crDatum = CRDatum(json.toKotlinx(), dateUtil)
 
         assertThat(crDatum.crInitialIOB).isEqualTo(2.5)
         assertThat(crDatum.crInitialBG).isEqualTo(120.0)
@@ -55,12 +56,12 @@ class CRDatumTest : TestBaseWithProfile() {
 
     @Test
     fun `constructor from JSON handles missing fields`() {
-        val json = buildJsonObject {
+        val json = JSONObject().apply {
             put("CRInitialBG", 120.0)
             put("CRCarbs", 30.0)
         }
 
-        val crDatum = CRDatum(json, dateUtil)
+        val crDatum = CRDatum(json.toKotlinx(), dateUtil)
 
         assertThat(crDatum.crInitialBG).isEqualTo(120.0)
         assertThat(crDatum.crCarbs).isEqualTo(30.0)
@@ -70,9 +71,9 @@ class CRDatumTest : TestBaseWithProfile() {
 
     @Test
     fun `constructor from JSON handles empty JSON`() {
-        val json = buildJsonObject { }
+        val json = JSONObject()
 
-        val crDatum = CRDatum(json, dateUtil)
+        val crDatum = CRDatum(json.toKotlinx(), dateUtil)
 
         assertThat(crDatum.crInitialIOB).isEqualTo(0.0)
         assertThat(crDatum.crInitialBG).isEqualTo(0.0)
@@ -95,7 +96,7 @@ class CRDatumTest : TestBaseWithProfile() {
         whenever(dateUtil.toISOString(1609459200000L)).thenReturn("2021-01-01T00:00:00.000Z")
         whenever(dateUtil.toISOString(1609473600000L)).thenReturn("2021-01-01T04:00:00.000Z")
 
-        val json = crDatum.toJSON().asOrgJson()
+        val json = crDatum.toJSON().toOrgJson()
 
         assertThat(json.getDouble("CRInitialIOB")).isEqualTo(2.5)
         assertThat(json.getInt("CRInitialBG")).isEqualTo(120)
@@ -116,7 +117,7 @@ class CRDatumTest : TestBaseWithProfile() {
 
         whenever(dateUtil.toISOString(0L)).thenReturn("1970-01-01T00:00:00.000Z")
 
-        val json = crDatum.toJSON().asOrgJson()
+        val json = crDatum.toJSON().toOrgJson()
 
         assertThat(json.getInt("CRInitialBG")).isEqualTo(120)
         assertThat(json.getInt("CREndBG")).isEqualTo(100)
@@ -130,7 +131,7 @@ class CRDatumTest : TestBaseWithProfile() {
 
         whenever(dateUtil.toISOString(0L)).thenReturn("1970-01-01T00:00:00.000Z")
 
-        val json = crDatum.toJSON().asOrgJson()
+        val json = crDatum.toJSON().toOrgJson()
 
         assertThat(json.getInt("CRCarbs")).isEqualTo(30)
     }
@@ -295,7 +296,7 @@ class CRDatumTest : TestBaseWithProfile() {
 
         whenever(dateUtil.toISOString(0L)).thenReturn("1970-01-01T00:00:00.000Z")
 
-        val json = crDatum.toJSON().asOrgJson()
+        val json = crDatum.toJSON().toOrgJson()
 
         assertThat(json.getDouble("CRInitialIOB")).isEqualTo(0.0)
         assertThat(json.getInt("CRInitialBG")).isEqualTo(0)
@@ -313,7 +314,7 @@ class CRDatumTest : TestBaseWithProfile() {
 
         whenever(dateUtil.toISOString(0L)).thenReturn("1970-01-01T00:00:00.000Z")
 
-        val json = crDatum.toJSON().asOrgJson()
+        val json = crDatum.toJSON().toOrgJson()
 
         assertThat(json.getDouble("CRInitialIOB")).isEqualTo(100.0)
         assertThat(json.getInt("CRInitialBG")).isEqualTo(400)
@@ -331,7 +332,7 @@ class CRDatumTest : TestBaseWithProfile() {
 
         whenever(dateUtil.toISOString(0L)).thenReturn("1970-01-01T00:00:00.000Z")
 
-        val json = crDatum.toJSON().asOrgJson()
+        val json = crDatum.toJSON().toOrgJson()
 
         assertThat(json.getDouble("CRInitialIOB")).isEqualTo(2.567)
         assertThat(json.getDouble("CREndIOB")).isEqualTo(1.234)
