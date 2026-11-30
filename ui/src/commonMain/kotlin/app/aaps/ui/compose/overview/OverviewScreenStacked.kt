@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -27,7 +26,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -36,6 +37,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -158,6 +161,22 @@ fun OverviewScreenStacked(
         val tirWidth = if (glass.enabled) 32.dp else 36.dp
         val tilesWidth = if (glass.enabled) 48.dp else 52.dp
 
+        // The ring card, the pill column and the TIR bar all get the height of the taller one of the two
+        // blocks, so they end on the same line. Without autosens the ring card is the shorter one, with it
+        // the pill column can be. The natural height of each block is measured on its content, which has no
+        // minimum height, so the result cannot grow by itself. IntrinsicSize is not used, because the ring is
+        // a custom Layout.
+        var ringContentHeightPx by remember { mutableIntStateOf(0) }
+        var chipsGroupHeightPx by remember { mutableIntStateOf(0) }
+        val density = LocalDensity.current
+        val ringPaddingPx: Int = if (glass.enabled) with(density) { (AapsSpacing.extraSmall * 2).roundToPx() } else 0
+        val ringNaturalPx: Int = if (ringContentHeightPx > 0) ringContentHeightPx + ringPaddingPx else 0
+        val statusPanelHeight: Dp = AapsSpacing.chipHeight * STATUS_CHIP_COUNT + 2.dp * (STATUS_CHIP_COUNT + 1)
+        val statusPanelNaturalPx: Int = with(density) { statusPanelHeight.roundToPx() }
+        val middleNaturalPx = if (chipsGroupHeightPx > 0) chipsGroupHeightPx + statusPanelNaturalPx else 0
+        val rowContentHeightPx = maxOf(ringNaturalPx, middleNaturalPx)
+        val rowContentHeight = with(density) { rowContentHeightPx.toDp() }
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -167,11 +186,12 @@ fun OverviewScreenStacked(
             Box (modifier = Modifier.widthIn(max = bgMax)) {
                 // One glass card around ring + autosense values
                 OverviewGlassPanel(
-                    modifier = Modifier,
+                    modifier = Modifier.heightIn(min = rowContentHeight),
                     contentPadding = PaddingValues(AapsSpacing.extraSmall)
                 ) { panelModifier ->
                     Box(modifier = panelModifier) {
                         Column(
+                            modifier = Modifier.onSizeChanged { ringContentHeightPx = it.height },
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             BgInfoSection(
@@ -196,7 +216,8 @@ fun OverviewScreenStacked(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(horizontal = midGap),
+                    .padding(horizontal = midGap)
+                    .heightIn(min = rowContentHeight),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 OverviewChipsColumn(
@@ -213,12 +234,14 @@ fun OverviewScreenStacked(
                     tempTargetSceneManaged = tempTargetSceneManaged,
                     sensitivityUiState = sensitivityUiState,
                     onNavigate = onNavigate,
-                    commandsAllowed = commandsAllowed
+                    commandsAllowed = commandsAllowed,
+                    modifier = Modifier.onSizeChanged { chipsGroupHeightPx = it.height }
                 )
                 // HR, Steps,LastSMB, Basal, IOB
+                // Takes the room left over, so the last chip ends where the ring card ends.
                 OverviewStatusPanel(
                     state = statusPanelState,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().weight(1f)
                 )
             }
 
@@ -227,7 +250,10 @@ fun OverviewScreenStacked(
                 modifier = Modifier
                     .padding(horizontal = tirGap)
                     .width(tirWidth)
-                    .heightIn(min = 100.dp, max = 200.dp)
+                    .then(
+                        if (rowContentHeightPx > 0) Modifier.height(rowContentHeight)
+                        else Modifier.heightIn(min = 100.dp, max = 200.dp)
+                    )
             )
             // Right: AIMI quick action tiles
             Column(
@@ -323,29 +349,40 @@ private val StatusChipSmbColor   = Color(0xFFFF7043)  // orange
 private val StatusChipBasalColor = Color(0xFF42A5F5)  // light blue
 private val StatusChipIobColor   = Color(0xFF7E57C2)  // purple
 
+/** The smallest font a status chip shrinks to. */
+private val STATUS_CHIP_MIN_FONT = 8.sp
+
+/** How many chips `OverviewStatusPanel` shows. The row height above is worked out from it, so keep both in step. */
+private const val STATUS_CHIP_COUNT = 3
+
 @Composable
 internal fun OverviewStatusPanel(
     state: StatusPanelUiState,
     modifier: Modifier = Modifier
 ) {
+    // SpaceBetween spreads the chips when the panel is given more height than they need. Each chip has
+    // 1.dp above and below, so without extra room the gap is still 2.dp, as before.
+    val chipGap = Modifier.padding(vertical = 1.dp)
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(2.dp)
+        verticalArrangement = Arrangement.SpaceBetween
     ) {
-        StatusChip(
-            icon = IcShoe,
-            text = state.stepsText,
-            chipColor = StatusChipStepsColor
-        )
-        StatusChip(
-            icon = IcHeartRate,
-            text = state.hrText,
-            chipColor = StatusChipHrColor
-        )
+        // Steps and HR are hidden for now (to see how the column looks without them).
+        // StatusChip(
+        //     icon = IcShoe,
+        //     text = state.stepsText,
+        //     chipColor = StatusChipStepsColor
+        // )
+        // StatusChip(
+        //     icon = IcHeartRate,
+        //     text = state.hrText,
+        //     chipColor = StatusChipHrColor
+        // )
         StatusChip(
             icon = IcDroplet,
             text = "${state.lastSmbTime} · ${state.lastSmbAmount}",
-            chipColor = StatusChipSmbColor
+            chipColor = StatusChipSmbColor,
+            modifier = chipGap
         )
         StatusChip(
             icon = IcWave,
@@ -356,12 +393,14 @@ internal fun OverviewStatusPanel(
             else{
                 "${state.basalPctText} · ${state.basalRateText}"
             },
-            chipColor = StatusChipBasalColor
+            chipColor = StatusChipBasalColor,
+            modifier = chipGap
         )
         StatusChip(
             icon = IcSyringe,
             text = state.iobText,
-            chipColor = StatusChipIobColor
+            chipColor = StatusChipIobColor,
+            modifier = chipGap
         )
     }
 }
@@ -386,19 +425,27 @@ private fun StatusChip(
                 tint = chipColor,
                 modifier = Modifier.size(AapsSpacing.large)
             )
+            // Own fit instead of TextAutoSize: that one sometimes kept a small size from an earlier text or
+            // an earlier width until the screen was redrawn. Here the size starts at the maximum again for
+            // every new text and every new width, and then shrinks one step at a time until it fits.
+            val maxFontSize = MaterialTheme.typography.labelLarge.fontSize
+            var widthPx by remember { mutableIntStateOf(0) }
+            var fontSize by remember(text, widthPx) { mutableStateOf(maxFontSize) }
             Text(
                 text = text,
                 maxLines = 1,
+                softWrap = false,
                 overflow = TextOverflow.Clip,
-                style = MaterialTheme.typography.labelMedium,
-                autoSize = TextAutoSize.StepBased(
-                    minFontSize = 8.sp,
-                    maxFontSize = MaterialTheme.typography.labelLarge.fontSize,
-                    stepSize = 0.5.sp
-                ),
+                style = MaterialTheme.typography.labelMedium.copy(fontSize = fontSize),
+                onTextLayout = { result ->
+                    if (result.hasVisualOverflow && fontSize > STATUS_CHIP_MIN_FONT) {
+                        fontSize = (fontSize.value - 0.5f).coerceAtLeast(STATUS_CHIP_MIN_FONT.value).sp
+                    }
+                },
                 modifier = Modifier
                     .padding(start = AapsSpacing.small)
                     .weight(1f)
+                    .onSizeChanged { widthPx = it.width }
             )
         }
     }

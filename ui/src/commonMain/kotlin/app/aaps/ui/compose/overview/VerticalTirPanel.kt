@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
@@ -40,7 +40,7 @@ internal fun VerticalTirPanel(
 ) {
     OverviewGlassPanel(modifier = modifier) { frameModifier ->
     Column(
-        modifier = frameModifier.widthIn(min = 20.dp, max = 56.dp),
+        modifier = frameModifier.fillMaxHeight().widthIn(min = 20.dp, max = 56.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(1.dp)
     ) {
@@ -66,7 +66,7 @@ internal fun VerticalTirPanel(
         Column(
             modifier = Modifier
                 .width(20.dp) //bar width
-                .height(117.dp)  // ~5 Buttons à 26dp + spacing
+                .weight(1f)  // takes the height the panel is given, between the two labels
                 .clip(RoundedCornerShape(3.dp))
         ) {
             segments.forEach { (pct, color) ->
