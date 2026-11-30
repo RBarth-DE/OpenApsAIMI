@@ -539,6 +539,18 @@ private val migration35to34 = object : Migration(35, 34) {
         }
     }
 
+/**
+ * Version 35 to 36 changes no table. The schema of 35, 36, 37 and 38 is the same, and the `sourceSensor`
+ * rewrite is done by `migration37to38`. This step only closes the gap in the chain: without it a
+ * database at version 35 (a June fork build, an upstream install or a 3.x client that went through
+ * `migration34to35`) has no path to the current version.
+ */
+private val migration35to36 = object : Migration(35, 36) {
+    override fun migrate(connection: SQLiteConnection) {
+        dropCustomIndexes(connection)
+    }
+}
+
 private val migration36to37 = object : Migration(36, 37) {
         override fun migrate(connection: SQLiteConnection) {
             connection.execSQL(
@@ -626,6 +638,7 @@ internal val databaseMigrations: Array<Migration> = arrayOf(
     migration33to34,
     migration34to35,
     migration35to34,
+    migration35to36,
     migration36to37,
     migration37to38,
 )
