@@ -256,6 +256,7 @@ input[type=number]{width:100%}
     <option value="aimi">AIMI</option>
     <option value="boost">BOOST</option>
     <option value="autoisf">AutoISF</option>
+    <option value="simple">Simple</option>
   </select>
   <button onclick="showTab('dashboard')" id="nav-dashboard" class="active">📊 Dashboard</button>
   <button onclick="showTab('import')" id="nav-import">📂 Import <span id="import-dot" class="nav-dot"></span></button>
@@ -628,7 +629,7 @@ let currentPlugin='aimi';
 async function switchPlugin(plugin){
   currentPlugin=plugin;
   // Update logo
-  const labels={aimi:'AIMI',boost:'BOOST',autoisf:'AutoISF'};
+  const labels={aimi:'AIMI',boost:'BOOST',autoisf:'AutoISF',simple:'Simple'};
   document.getElementById('nav-logo').innerHTML=labels[plugin]+' <span>Analyzer</span>';
   document.title=labels[plugin]+' Analyzer';
   // Reload data for the new plugin
@@ -649,10 +650,10 @@ function apiUrl(path,plugin){return path+'?plugin='+(plugin||currentPlugin);}
 
 // Restore saved plugin
 const savedPlugin=localStorage.getItem('analyzer_plugin');
-if(savedPlugin && ['aimi','boost','autoisf'].includes(savedPlugin)){
+if(savedPlugin && ['aimi','boost','autoisf','simple'].includes(savedPlugin)){
   currentPlugin=savedPlugin;
   document.getElementById('plugin-selector').value=currentPlugin;
-  const labels={aimi:'AIMI',boost:'BOOST',autoisf:'AutoISF'};
+  const labels={aimi:'AIMI',boost:'BOOST',autoisf:'AutoISF',simple:'Simple'};
   document.getElementById('nav-logo').innerHTML=labels[currentPlugin]+' <span>Analyzer</span>';
   document.title=labels[currentPlugin]+' Analyzer';
 }

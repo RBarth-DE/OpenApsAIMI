@@ -486,4 +486,31 @@
     <string name="boost_widget_configure_opacity">Configure opacity</string>
     <string name="boost_widget_use_black">Use black color</string>
     <string name="boost_widget_description">Boost algorithm widget</string>
+
+    <!-- Simple (shadow) input sheet -->
+    <string name="simple_tile">Simple</string>
+    <string name="dashboard_cd_chip_simple">Open the Simple input sheet for meal size and context</string>
+    <string name="dashboard_chip_announced_simple_opened">Simple input sheet opened</string>
+    <string name="simple_sheet_title">Simple</string>
+    <string name="simple_section_meal">Meal (insulin size)</string>
+    <string name="simple_section_context">Context</string>
+    <string name="simple_eat_in">Eat in</string>
+    <string name="simple_none">None</string>
+    <string name="simple_send">Send</string>
+    <string name="simple_shadow_hint">Simple only writes a note and logs what it would do. It does not give insulin.</string>
+    <string name="simple_preset_small">Small</string>
+    <string name="simple_preset_medium">Medium</string>
+    <string name="simple_preset_big">Big</string>
+    <string name="simple_preset_pizza">Pizza</string>
+    <string name="simple_context_sport">Sport</string>
+    <string name="simple_context_work">Work</string>
+    <string name="simple_context_ill">Ill</string>
+    <string name="simple_context_stress">Stress</string>
+    <string name="simple_context_alcohol">Alcohol</string>
+    <string name="simple_level_low">Low</string>
+    <string name="simple_level_medium">Medium</string>
+    <string name="simple_level_high">High</string>
+    <string name="simple_active_meal_future" comment="%1$s=meal size name, %2$d=minutes until the meal. Example: Big: eating in 10 min">%1$s: eating in %2$d min</string>
+    <string name="simple_active_meal_running" comment="%1$s=meal size name, %2$d=minutes since the meal started. Example: Big: started 25 min ago">%1$s: started %2$d min ago</string>
+    <string name="simple_active_context" comment="%1$s=context name, %2$s=level, %3$d=minutes left. Example: Sport (High): 45 min left">%1$s (%2$s): %3$d min left</string>
 </resources>

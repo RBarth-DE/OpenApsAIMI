@@ -128,6 +128,7 @@ import app.aaps.core.ui.compose.AndroidScreenOpener
 import app.aaps.core.ui.compose.AppBrandIcon
 import app.aaps.core.ui.compose.LocalAppIcon
 import app.aaps.core.ui.compose.LocalScreenOpener
+import app.aaps.core.ui.compose.LocalSimpleAnnounceHost
 import app.aaps.core.ui.compose.LocalConfig
 import app.aaps.core.ui.compose.LocalDateUtil
 import app.aaps.core.ui.compose.LocalDecimalFormatter
@@ -150,6 +151,8 @@ import app.aaps.core.ui.compose.preference.LocalClearExportPasswordStore
 import app.aaps.core.ui.compose.preference.LocalHashPassword
 import app.aaps.core.ui.compose.preference.LocalVisibilityContext
 import app.aaps.plugins.aps.openAPSAIMI.orchestration.AimiLoopRuntimeGuard
+import app.aaps.plugins.main.general.dashboard.compose.SimpleAnnounceActionsImpl
+import app.aaps.plugins.main.general.dashboard.compose.SimpleAnnounceHostImpl
 import app.aaps.plugins.aps.openAPSAIMI.advisor.AimiProfileAdvisorActivity
 import app.aaps.plugins.aps.openAPSAIMI.advisor.auditor.ui.AuditorReportActivity
 import app.aaps.plugins.aps.openAPSAIMI.advisor.meal.MealAdvisorActivity
@@ -436,12 +439,17 @@ class ComposeMainActivity : MetroAppCompatActivity() {
         // `as? FragmentActivity` is null - and then the biometric prompt cannot be shown at all.
         // Read here so the prompt lambdas below can capture it; the shared host no longer takes one.
         val activity = LocalActivity.current as? FragmentActivity
+        val simpleAnnounceHost = remember {
+            SimpleAnnounceHostImpl(activePlugin, SimpleAnnounceActionsImpl(persistenceLayer, dateUtil))
+        }
         CompositionLocalProvider(
             // Lets the shared screens open this app's activities (Advisor / Meal / Context tiles).
             // Other targets do not provide it, so those screens hide the buttons instead of
             // showing one that does nothing. AapsAppRoot cannot provide this: only the Android
             // shell knows how to start an activity by class name.
             LocalScreenOpener provides AndroidScreenOpener(LocalContext.current),
+            // The Simple input sheet (meal size and context) for the overview tiles and the bolus wizard.
+            LocalSimpleAnnounceHost provides simpleAnnounceHost,
         ) {
             AapsAppRoot(
             config = config,

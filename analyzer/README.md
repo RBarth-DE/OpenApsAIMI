@@ -169,3 +169,17 @@ improve, do not repeat it — propose a different direction or reverting.
 
 Part of [RBarth-DE/OpenApsAIMI](https://github.com/RBarth-DE/OpenApsAIMI),
 branch `dev_OAPSAIMI_RB`. For personal/research use.
+
+## Plugin `simple` (shadow only)
+
+Select **Simple** in the plugin list. Simple has no settings of its own: it is a shadow on the Boost engine and never doses.
+So this plugin gives no settings proposals. It adds the **Simple shadow data** to the AI prompt and lets the AI describe patterns
+(manual bolus at a falling glucose, the ISF check, what the shadow would have done) and advise on how to use the notes.
+
+- Shadow data source: Nightscout devicestatus. Simple writes tags into the APS reason text, AAPS uploads it (`openaps.suggested.reason`).
+  The backend reads the last 1-3 days (the reason texts are large). Without Simple tags the prompt says so.
+- Regenerate the data files after a change of the Kotlin constants (a test fails if they are stale):
+  `python3 scripts/generate_simple_data.py` and `python3 scripts/generate_simple_settings_paths.py`
+- Hand-written part: `data/simple_context_for_ai.md` (a test checks its numbers against the code).
+- Offline tools (read only): `scripts/simple_replay.py` (tags from AAPS logs or Nightscout) and `scripts/isf_whatif.py` (ISF check from plain AAPS logs).
+- Tests: `python3 -I -m unittest discover -s tests` inside `analyzer/`.

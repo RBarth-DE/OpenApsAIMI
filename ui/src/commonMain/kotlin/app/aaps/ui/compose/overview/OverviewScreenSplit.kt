@@ -36,6 +36,7 @@ import app.aaps.core.ui.compose.AapsSpacing
 import app.aaps.core.ui.compose.AapsTheme
 import app.aaps.core.ui.compose.LocalConfig
 import app.aaps.core.ui.compose.LocalScreenOpener
+import app.aaps.core.ui.compose.LocalSimpleAnnounceHost
 import app.aaps.core.ui.compose.navigation.NavigationRequest
 import app.aaps.core.ui.compose.preference.PreferenceSubScreenDef
 import app.aaps.core.ui.compose.stringResource
@@ -93,6 +94,8 @@ fun OverviewScreenSplit(
     val statusPanelState by graphViewModel.statusPanelFlow.collectAsStateWithLifecycle()
     val auditorState by graphViewModel.auditorStateFlow.collectAsStateWithLifecycle()
     val screenOpener = LocalScreenOpener.current
+    val simpleHost = LocalSimpleAnnounceHost.current
+    var showSimpleSheet by rememberSaveable { mutableStateOf(false) }
     val glass = LocalOverviewGlass.current
 
     var statusExpanded by rememberSaveable { mutableStateOf(true) }
@@ -218,8 +221,8 @@ fun OverviewScreenSplit(
                             .heightIn(min = 100.dp, max = 200.dp)
                     )
 
-                    if( isAIMIActive && screenOpener.isAvailable ) {
-                        // Right: AIMI quick action tiles
+                    if ((isAIMIActive && screenOpener.isAvailable) || simpleHost.isAvailable) {
+                        // Right: AIMI quick action tiles (and the Simple tile)
                         Column(
                             modifier = Modifier
                                 .padding(start = 4.dp)
@@ -227,27 +230,39 @@ fun OverviewScreenSplit(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
-                            AimiQuickTile(
-                                elementType = ElementType.PROFILE_HELPER,
-                                label = stringResource(app.aaps.core.ui.CoreUiStrings.aimi_btn_advisor),
-                            ) {
-                                screenOpener.open("app.aaps.plugins.aps.openAPSAIMI.advisor.AimiProfileAdvisorActivity")
+                            if (isAIMIActive && screenOpener.isAvailable) {
+                                AimiQuickTile(
+                                    elementType = ElementType.PROFILE_HELPER,
+                                    label = stringResource(app.aaps.core.ui.CoreUiStrings.aimi_btn_advisor),
+                                ) {
+                                    screenOpener.open("app.aaps.plugins.aps.openAPSAIMI.advisor.AimiProfileAdvisorActivity")
+                                }
+                                AimiQuickTile(
+                                    elementType = ElementType.QUICK_WIZARD_MANAGEMENT,
+                                    label = stringResource(app.aaps.core.ui.CoreUiStrings.aimi_btn_meal),
+                                ) {
+                                    screenOpener.open("app.aaps.plugins.aps.openAPSAIMI.advisor.meal.MealAdvisorActivity")
+                                }
+                                AimiQuickTile(
+                                    elementType = ElementType.STATISTICS,
+                                    label = stringResource(app.aaps.core.ui.CoreUiStrings.aimi_btn_context),
+                                ) {
+                                    screenOpener.open("app.aaps.plugins.aps.openAPSAIMI.context.ui.ContextActivity")
+                                }
                             }
-                            AimiQuickTile(
-                                elementType = ElementType.QUICK_WIZARD_MANAGEMENT,
-                                label = stringResource(app.aaps.core.ui.CoreUiStrings.aimi_btn_meal),
-                            ) {
-                                screenOpener.open("app.aaps.plugins.aps.openAPSAIMI.advisor.meal.MealAdvisorActivity")
-                            }
-                            AimiQuickTile(
-                                elementType = ElementType.STATISTICS,
-                                label = stringResource(app.aaps.core.ui.CoreUiStrings.aimi_btn_context),
-                            ) {
-                                screenOpener.open("app.aaps.plugins.aps.openAPSAIMI.context.ui.ContextActivity")
+                            if (simpleHost.isAvailable) {
+                                AimiQuickTile(
+                                    elementType = ElementType.QUICK_WIZARD_MANAGEMENT,
+                                    label = stringResource(app.aaps.core.ui.CoreUiStrings.simple_btn),
+                                ) {
+                                    showSimpleSheet = true
+                                }
                             }
                         }
                     }
                 }
+
+                if (showSimpleSheet && simpleHost.isAvailable) simpleHost.Sheet { showSimpleSheet = false }
 
                 OverviewStatusSection(
                     sensorStatus = statusState.sensorStatus,

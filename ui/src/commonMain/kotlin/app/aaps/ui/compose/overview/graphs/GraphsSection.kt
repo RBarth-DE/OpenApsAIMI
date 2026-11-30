@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -36,6 +37,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -163,8 +165,11 @@ private const val ZOOM_SYNC_TOLERANCE = 1e-4f
 /** A graph below BG whose scroll differs from the scroll of BG by less than this is not scrolled again. */
 private const val SCROLL_SYNC_TOLERANCE_PX = 0.5f
 
-/** Moves the pill up over the treatment belt (48 dp, of which 16 dp overlap the BG graph). */
-private val INSPECT_PILL_OFFSET = (-32).dp
+/**
+ * Moves the pill down from the top of the graphs to just under the treatment belt (48 dp), onto the
+ * top of the BG graph. Above the belt there is no room: the card edge would cut the pill off.
+ */
+private val INSPECT_PILL_OFFSET = 44.dp
 
 /**
  * The space the time labels took under each graph below BG, before they were removed (measured: the plot
@@ -791,7 +796,10 @@ fun GraphsSection(
                 PaddingValues(AapsSpacing.small)
             }
         ) { panelModifier ->
-            Column(modifier = panelModifier.fillMaxWidth()) {
+            // A Box, so the pill is drawn over the graphs from their top. Without the glass card the panel
+            // adds no Box of its own, and the pill was put below the graphs.
+            Box(modifier = panelModifier.fillMaxWidth()) {
+            Column(modifier = Modifier.fillMaxWidth()) {
                 TreatmentBeltGraphCompose(
                     viewModel = graphViewModel,
                     inspect = inspect,
@@ -812,14 +820,7 @@ fun GraphsSection(
                         .then(stitchBg)
                 ) {
                     Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .then(
-                                if (!isSimpleMode) Modifier.combinedClickable(
-                                    onClick = {},
-                                    onLongClick = { editingBgOverlays = true }
-                                ) else Modifier
-                            )
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         BgGraphCompose(
                             viewModel = graphViewModel,
@@ -833,11 +834,17 @@ fun GraphsSection(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(graphConfig.bgHeight.dp)
+                                // While the pill is held, the finger moves the pill and the graph stays
+                                .graphInspectTouch(inspect)
                                 .onScrollOrZoomGesture(graphViewModel::onGraphInteraction)
                                 .then(
                                     if (graphDescription != null) Modifier.semantics { contentDescription = graphDescription }
                                     else Modifier
                                 )
+                        )
+                        if (!isSimpleMode) GraphEditButton(
+                            onClick = { editingBgOverlays = true },
+                            modifier = Modifier.align(Alignment.TopEnd)
                         )
                     }
                 }
@@ -853,6 +860,7 @@ fun GraphsSection(
                     .offset(y = INSPECT_PILL_OFFSET)
                     .padding(top = 2.dp, start = 36.dp, end = 36.dp)
             )
+            }
         }
         // A node of its own rather than more text on the graph above, so a listener reaches the
         // readings first and swipes once to decide whether she wants the forecast, instead of having
@@ -888,14 +896,7 @@ fun GraphsSection(
         if (graphConfig.showIobGraph) {
             OverviewGlassPanel(modifier = Modifier.fillMaxWidth().then(stitchStrip)) { panelModifier ->
             Box(
-                modifier = panelModifier
-                    .fillMaxWidth()
-                    .then(
-                        if (!isSimpleMode) Modifier.combinedClickable(
-                            onClick = {},
-                            onLongClick = { editingIobOverlays = true }
-                        ) else Modifier
-                    )
+                modifier = panelModifier.fillMaxWidth()
             ) {
                 SecondaryGraphCompose(
                     viewModel = graphViewModel,
@@ -930,6 +931,10 @@ fun GraphsSection(
                    modifier = Modifier
                        .align(Alignment.TopStart)
                        .padding(start = 36.dp, top = 2.dp)
+                )
+                if (!isSimpleMode) GraphEditButton(
+                    onClick = { editingIobOverlays = true },
+                    modifier = Modifier.align(Alignment.TopEnd)
                 )
             }
             }
@@ -1033,12 +1038,6 @@ fun GraphsSection(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(secondary.height.dp)
-                                    .then(
-                                        if (!isSimpleMode) Modifier.combinedClickable(
-                                            onClick = {},
-                                            onLongClick = { editingGraphIndex = i }
-                                        ) else Modifier
-                                    )
                             )
                             val secHeaderColors = rememberSeriesColors()
                             val secHeaderSep = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
@@ -1054,6 +1053,10 @@ fun GraphsSection(
                             )
                     }
                 }
+                if (!isSimpleMode) GraphEditButton(
+                    onClick = { editingGraphIndex = i },
+                    modifier = Modifier.align(Alignment.TopEnd)
+                )
             }
             }
         }
@@ -1633,7 +1636,11 @@ private fun GraphSeriesBottomSheet(
 @Composable
 private fun BoostDataCard(state: BoostPanelState, modifier: Modifier) {
     if (!state.enabled) return
-    Card(modifier = modifier.padding(horizontal = 8.dp, vertical = 2.dp)) {
+    // Transparent: the glass card around the graph is the background, like on the other graphs
+    Card(
+        modifier = modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent)
+    ) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
             // ── Row 1: numeric stats (Fast Carb | DynISF | TDD | Activity ) ──
             Row(
@@ -1739,5 +1746,18 @@ private fun BoostDataCard(state: BoostPanelState, modifier: Modifier) {
                 }
             }
         }
+    }
+}
+
+/** The pencil in the top right corner of a graph. It opens the graph's settings, the same on every graph. */
+@Composable
+private fun GraphEditButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    IconButton(onClick = onClick, modifier = modifier.size(32.dp)) {
+        Icon(
+            Icons.Filled.Edit,
+            contentDescription = stringResource(CoreUiStrings.graph_edit),
+            modifier = Modifier.size(16.dp),
+            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+        )
     }
 }

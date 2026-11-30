@@ -94,6 +94,7 @@ fun DashboardCircleTopCompose(
         mutableStateOf(preferences.get(BooleanKey.OverviewDashboardExtendedMetrics))
     }
     var metricsMenuExpanded by remember { mutableStateOf(false) }
+    var showSimpleSheet by remember { mutableStateOf(false) }
     LaunchedEffect(embeddedState.metricsPreferencesSync) {
         extendedMetrics = preferences.get(BooleanKey.OverviewDashboardExtendedMetrics)
     }
@@ -461,9 +462,13 @@ fun DashboardCircleTopCompose(
                 onAdjust = { commands.onAdjustClicked() },
                 onMeal = { commands.onAimiPreferencesClicked() },
                 onContext = { commands.onStatsClicked() },
+                onSimple = commands.simple?.let { { showSimpleSheet = true } },
                 compact = simpleOneScreen,
                 modifier = Modifier.padding(top = if (simpleOneScreen) 4.dp else 8.dp),
             )
+            commands.simple?.let { actions ->
+                if (showSimpleSheet) DashboardSimpleSheet(actions = actions, onDismiss = { showSimpleSheet = false })
+            }
         }
     }
 }

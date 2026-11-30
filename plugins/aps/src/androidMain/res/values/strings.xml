@@ -1552,6 +1552,8 @@
 
     <!-- BOOST algorithm -->
     <string name="openaps_boost_v6">OpenAPS BOOST V6</string>
+    <string name="openaps_simple">OpenAPS Simple</string>
+    <string name="description_simple">Simple: Boost V6 engine with an active layer that scales the SMB (0.5x to 1.5x) and adds a preset mini pre-bolus and burst. Controlled by notes, no settings. Experimental.</string>
     <string name="description_boost_v6">BOOST V6 Observe-Confirm-Commit dosing pipeline with meal hypothesis state machine</string>
 
     <!-- AIMI meal mode settings screen -->

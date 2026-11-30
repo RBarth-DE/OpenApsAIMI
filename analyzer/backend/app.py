@@ -13,6 +13,8 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
+from simple_shadow import parse_reason as simple_parse_reason, summarize as simple_summarize, prompt_block as simple_prompt_block
+
 try:
     from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
     from cryptography.hazmat.primitives import hashes
@@ -49,6 +51,15 @@ PLUGIN_CONFIG = {
         "lookup_file": "autoisf_param_lookup.json",
         "context_json": "autoisf_context_for_ai.json",
         "label": "AutoISF",
+    },
+    # Simple has no settings of its own: its "parameters" are constants in the code (OFF-SCREEN).
+    # The value of this plugin is the shadow data read from Nightscout (see simple_shadow_block).
+    "simple": {
+        "params_file": "simple_parameters.json",
+        "context_file": "simple_context_compact.txt",
+        "lookup_file": "simple_param_lookup.json",
+        "context_json": "simple_context_for_ai.json",
+        "label": "Simple",
     },
 }
 
@@ -232,6 +243,30 @@ async def ns_fetch(url, token, path, params={}):
                             headers={"api-secret": token}, params=query2)
         r.raise_for_status()
         return r.json()
+
+async def simple_shadow_block(url, token, days):
+    """Text for the AI prompt with the Simple shadow data of the last days (at most 3: the reason texts are large).
+
+    The tags are inside the APS reason text, which AAPS uploads in devicestatus openaps.suggested.reason.
+    Returns "" when the Nightscout has no Simple tags.
+    """
+    days = max(1, min(int(days or 1), 3))
+    since = datetime.now(timezone.utc) - timedelta(days=days)
+    data = await ns_fetch(url, token, "/api/v1/devicestatus.json",
+                          {"find[created_at][$gte]": since.isoformat(), "count": 20000})
+    rows = []
+    for ds in data:
+        sug = (ds.get("openaps") or {}).get("suggested") or {}
+        row = simple_parse_reason(sug.get("reason", ""))
+        if row:
+            created = ds.get("created_at", "")
+            row["created_at"] = created
+            row["time"] = created[11:16]
+            row["bg"] = sug.get("bg")
+            rows.append(row)
+    rows.sort(key=lambda r: r["created_at"])
+    return simple_prompt_block(simple_summarize(rows))
+
 
 def to_ts(dt): return int(dt.timestamp() * 1000)
 def from_ms(ms): return datetime.fromtimestamp(ms/1000, tz=timezone.utc)
@@ -1199,6 +1234,16 @@ async def ai_analysis(req: AIAnalysisRequest):
         user_obs_block = ""
         user_obs_task = ""
 
+    # Simple only: the shadow data (tags in the APS reason text) from Nightscout.
+    simple_block = ""
+    if plugin == "simple" and req.nightscout_url:
+        try:
+            simple_block = await simple_shadow_block(req.nightscout_url, req.nightscout_token, req.nightscout_days)
+        except Exception as e:  # the analysis still runs without it
+            simple_block = f"## Simple shadow data\n(could not be read from Nightscout: {e})\n"
+        if not simple_block:
+            simple_block = "## Simple shadow data\n(no Simple tags found in the devicestatus of the last days)\n"
+
     # AIMI algorithm context (from source code analysis)
     plugin_ctx_block = f"\n{plugin_ctx}\n" if plugin_ctx else ""
 
@@ -1224,6 +1269,17 @@ async def ai_analysis(req: AIAnalysisRequest):
 - Parameters marked [✅ CURRENTLY ACTIVE] are boolean features that are already enabled.
 - Parameters marked [❌ CURRENTLY INACTIVE] are boolean features that are currently off.
 - Parameters marked [⚠️ OFF-SCREEN] are algorithm-internal: they have NO settings UI and the user CANNOT change them. Never recommend changing one — instead note that the value is managed by the algorithm / auto-config. Only recommend keys that carry a 📍 settings path.
+"""
+    elif plugin == "simple":
+        plugin_instructions = """## SIMPLE-specific knowledge (apply when analysing Simple)
+- Simple is a SHADOW on the Boost engine. It never doses. Its "would" values are only what it would have suggested.
+- Simple has NO settings. Every parameter listed is a constant in the code and is [⚠️ OFF-SCREEN]: never recommend changing one, and do not propose Boost keys in a Simple run.
+- Your job here: describe patterns in the shadow data and in the CGM data, say what to look at next, and advise on HOW to use the notes
+  (meal size `simple small|medium|big|pizza [minutes]`, context `simple sport|ill|stress|alcohol [low|medium|high] [minutes]`, cancel `simple off`).
+- Meal sizes are insulin sizes, not meal names. If the user enters carbs, Simple only follows (ENTERED mode).
+- The ISF check is a hint: carbs and basal are not separated and single windows are noisy. Do not call it proof.
+- Never tell the user to take a dose in units. Say what the shadow would have done.
+- Parameters marked [⚠️ OFF-SCREEN] are algorithm-internal: they have NO settings UI and the user CANNOT change them.
 """
     else:
         plugin_instructions = """## Parameters marked [✅ CURRENTLY ACTIVE] are boolean features that are already enabled.
@@ -1259,6 +1315,7 @@ async def ai_analysis(req: AIAnalysisRequest):
 {plugin_note}
 {plugin_ctx_block}
 {plugin_instructions}
+{simple_block}
 
 ## {l['active_features']}
 {', '.join(active_features[:20]) or '—'}

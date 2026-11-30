@@ -1,0 +1,1092 @@
+{
+ "version": 1,
+ "plugin": "simple",
+ "source_commit": "8bd89eae61dcd5884dfdf5f8cd0f83864e372a1b",
+ "generated_at": "2026-11-08T10:41:45.113201+00:00",
+ "total": 44,
+ "active": 44,
+ "orphaned": 0,
+ "with_used_in": 44,
+ "with_negative_gate": 0,
+ "with_settings_path": 0,
+ "parameters": [
+  {
+   "key": "SimpleActive.MIN_SCALE_OF_ENGINE",
+   "name": "MIN_SCALE_OF_ENGINE",
+   "type": "Double",
+   "default": 0.5,
+   "unit": "",
+   "min": null,
+   "max": null,
+   "used_in": [
+    {
+     "file": "SimpleActive.kt",
+     "function": "SimpleActive"
+    }
+   ],
+   "orphaned": false,
+   "negative_gate_key": null,
+   "negative_gate_note": null,
+   "logic_summary": "Simple may lower the engine dose to this share.",
+   "impact": "low",
+   "group_id": "other",
+   "ui_available": false
+  },
+  {
+   "key": "SimpleActive.MAX_SCALE_OF_ENGINE",
+   "name": "MAX_SCALE_OF_ENGINE",
+   "type": "Double",
+   "default": 1.5,
+   "unit": "",
+   "min": null,
+   "max": null,
+   "used_in": [
+    {
+     "file": "SimpleActive.kt",
+     "function": "SimpleActive"
+    }
+   ],
+   "orphaned": false,
+   "negative_gate_key": null,
+   "negative_gate_note": null,
+   "logic_summary": "Simple may raise the engine dose to this share.",
+   "impact": "low",
+   "group_id": "other",
+   "ui_available": false
+  },
+  {
+   "key": "SimpleContext.MIN_FACTOR",
+   "name": "MIN_FACTOR",
+   "type": "Double",
+   "default": 0.5,
+   "unit": "",
+   "min": null,
+   "max": null,
+   "used_in": [
+    {
+     "file": "SimpleContext.kt",
+     "function": "SimpleContext"
+    }
+   ],
+   "orphaned": false,
+   "negative_gate_key": null,
+   "negative_gate_note": null,
+   "logic_summary": "Constant MIN_FACTOR in SimpleContext.",
+   "impact": "low",
+   "group_id": "context",
+   "ui_available": false
+  },
+  {
+   "key": "SimpleContext.MAX_FACTOR",
+   "name": "MAX_FACTOR",
+   "type": "Double",
+   "default": 1.1,
+   "unit": "",
+   "min": null,
+   "max": null,
+   "used_in": [
+    {
+     "file": "SimpleContext.kt",
+     "function": "SimpleContext"
+    }
+   ],
+   "orphaned": false,
+   "negative_gate_key": null,
+   "negative_gate_note": null,
+   "logic_summary": "Constant MAX_FACTOR in SimpleContext.",
+   "impact": "low",
+   "group_id": "context",
+   "ui_available": false
+  },
+  {
+   "key": "SimpleContext.MAX_DURATION_MIN",
+   "name": "MAX_DURATION_MIN",
+   "type": "Int",
+   "default": 1440,
+   "unit": "min",
+   "min": null,
+   "max": null,
+   "used_in": [
+    {
+     "file": "SimpleContext.kt",
+     "function": "SimpleContext"
+    }
+   ],
+   "orphaned": false,
+   "negative_gate_key": null,
+   "negative_gate_note": null,
+   "logic_summary": "Constant MAX_DURATION_MIN in SimpleContext.",
+   "impact": "low",
+   "group_id": "context",
+   "ui_available": false
+  },
+  {
+   "key": "SimpleContext.HIGH_BG_MGDL",
+   "name": "HIGH_BG_MGDL",
+   "type": "Double",
+   "default": 180.0,
+   "unit": "mg/dL",
+   "min": null,
+   "max": null,
+   "used_in": [
+    {
+     "file": "SimpleContext.kt",
+     "function": "SimpleContext"
+    }
+   ],
+   "orphaned": false,
+   "negative_gate_key": null,
+   "negative_gate_note": null,
+   "logic_summary": "Constant HIGH_BG_MGDL in SimpleContext.",
+   "impact": "low",
+   "group_id": "context",
+   "ui_available": false
+  },
+  {
+   "key": "SimpleContext.RISING_DELTA",
+   "name": "RISING_DELTA",
+   "type": "Double",
+   "default": 3.0,
+   "unit": "",
+   "min": null,
+   "max": null,
+   "used_in": [
+    {
+     "file": "SimpleContext.kt",
+     "function": "SimpleContext"
+    }
+   ],
+   "orphaned": false,
+   "negative_gate_key": null,
+   "negative_gate_note": null,
+   "logic_summary": "Constant RISING_DELTA in SimpleContext.",
+   "impact": "low",
+   "group_id": "context",
+   "ui_available": false
+  },
+  {
+   "key": "SimpleContext.HOLD_SCALE",
+   "name": "HOLD_SCALE",
+   "type": "Double",
+   "default": 0.5,
+   "unit": "",
+   "min": null,
+   "max": null,
+   "used_in": [
+    {
+     "file": "SimpleContext.kt",
+     "function": "SimpleContext"
+    }
+   ],
+   "orphaned": false,
+   "negative_gate_key": null,
+   "negative_gate_note": null,
+   "logic_summary": "While a hold is on (glucose under the floor of the kind), the would-dose is cut to this share.",
+   "impact": "low",
+   "group_id": "context",
+   "ui_available": false
+  },
+  {
+   "key": "SimpleManualBolus.WINDOW_MS",
+   "name": "WINDOW_MS",
+   "type": "Int",
+   "default": 10800000,
+   "unit": "ms",
+   "min": null,
+   "max": null,
+   "used_in": [
+    {
+     "file": "SimpleManualBolus.kt",
+     "function": "SimpleManualBolus"
+    }
+   ],
+   "orphaned": false,
+   "negative_gate_key": null,
+   "negative_gate_note": null,
+   "logic_summary": "Look back this far for a manual bolus.",
+   "impact": "low",
+   "group_id": "manual_bolus",
+   "ui_available": false
+  },
+  {
+   "key": "SimpleManualBolus.KEEP_MS",
+   "name": "KEEP_MS",
+   "type": "Int",
+   "default": 1800000,
+   "unit": "ms",
+   "min": null,
+   "max": null,
+   "used_in": [
+    {
+     "file": "SimpleManualBolus.kt",
+     "function": "SimpleManualBolus"
+    }
+   ],
+   "orphaned": false,
+   "negative_gate_key": null,
+   "negative_gate_note": null,
+   "logic_summary": "Keep the cycle memory this long.",
+   "impact": "low",
+   "group_id": "manual_bolus",
+   "ui_available": false
+  },
+  {
+   "key": "SimpleManualBolus.MIN_UNITS",
+   "name": "MIN_UNITS",
+   "type": "Double",
+   "default": 0.5,
+   "unit": "",
+   "min": null,
+   "max": null,
+   "used_in": [
+    {
+     "file": "SimpleManualBolus.kt",
+     "function": "SimpleManualBolus"
+    }
+   ],
+   "orphaned": false,
+   "negative_gate_key": null,
+   "negative_gate_note": null,
+   "logic_summary": "Smaller boluses are ignored (small corrections).",
+   "impact": "low",
+   "group_id": "manual_bolus",
+   "ui_available": false
+  },
+  {
+   "key": "SimpleManualBolus.FALLING_DELTA",
+   "name": "FALLING_DELTA",
+   "type": "Double",
+   "default": -3.0,
+   "unit": "",
+   "min": null,
+   "max": null,
+   "used_in": [
+    {
+     "file": "SimpleManualBolus.kt",
+     "function": "SimpleManualBolus"
+    }
+   ],
+   "orphaned": false,
+   "negative_gate_key": null,
+   "negative_gate_note": null,
+   "logic_summary": "A delta (mg/dL per 5 min) at or below this counts as falling.",
+   "impact": "low",
+   "group_id": "manual_bolus",
+   "ui_available": false
+  },
+  {
+   "key": "SimpleManualBolus.MAX_SAMPLE_AGE_MS",
+   "name": "MAX_SAMPLE_AGE_MS",
+   "type": "Int",
+   "default": 600000,
+   "unit": "ms",
+   "min": null,
+   "max": null,
+   "used_in": [
+    {
+     "file": "SimpleManualBolus.kt",
+     "function": "SimpleManualBolus"
+    }
+   ],
+   "orphaned": false,
+   "negative_gate_key": null,
+   "negative_gate_note": null,
+   "logic_summary": "The cycle sample for the bolus must be at most this old at bolus time.",
+   "impact": "low",
+   "group_id": "manual_bolus",
+   "ui_available": false
+  },
+  {
+   "key": "SimpleMealPlan.MAX_OFFSET_MIN",
+   "name": "MAX_OFFSET_MIN",
+   "type": "Int",
+   "default": 120,
+   "unit": "min",
+   "min": null,
+   "max": null,
+   "used_in": [
+    {
+     "file": "SimpleMealPlan.kt",
+     "function": "SimpleMealPlan"
+    }
+   ],
+   "orphaned": false,
+   "negative_gate_key": null,
+   "negative_gate_note": null,
+   "logic_summary": "The biggest offset that is read from a note, minutes. A bigger number is ignored (0 is used).",
+   "impact": "low",
+   "group_id": "meal_plan",
+   "ui_available": false
+  },
+  {
+   "key": "SimplePresetFlow.FLOOR_MGDL",
+   "name": "FLOOR_MGDL",
+   "type": "Double",
+   "default": 90.0,
+   "unit": "mg/dL",
+   "min": null,
+   "max": null,
+   "used_in": [
+    {
+     "file": "SimplePresetFlow.kt",
+     "function": "SimplePresetFlow"
+    }
+   ],
+   "orphaned": false,
+   "negative_gate_key": null,
+   "negative_gate_note": null,
+   "logic_summary": "The mini pre-bolus keeps glucose above this, mg/dL. Starting value.",
+   "impact": "low",
+   "group_id": "preset_flow",
+   "ui_available": false
+  },
+  {
+   "key": "SimplePresetFlow.RISE_DELTA",
+   "name": "RISE_DELTA",
+   "type": "Double",
+   "default": 3.0,
+   "unit": "",
+   "min": null,
+   "max": null,
+   "used_in": [
+    {
+     "file": "SimplePresetFlow.kt",
+     "function": "SimplePresetFlow"
+    }
+   ],
+   "orphaned": false,
+   "negative_gate_key": null,
+   "negative_gate_note": null,
+   "logic_summary": "A rise of this size per 5 minutes counts as a clear rise. Starting value.",
+   "impact": "low",
+   "group_id": "preset_flow",
+   "ui_available": false
+  },
+  {
+   "key": "SimplePresetFlow.ACCEL_MIN",
+   "name": "ACCEL_MIN",
+   "type": "Double",
+   "default": 2.0,
+   "unit": "min",
+   "min": null,
+   "max": null,
+   "used_in": [
+    {
+     "file": "SimplePresetFlow.kt",
+     "function": "SimplePresetFlow"
+    }
+   ],
+   "orphaned": false,
+   "negative_gate_key": null,
+   "negative_gate_note": null,
+   "logic_summary": "A rise that speeds up by more than this (short minus long average) counts too. Starting value.",
+   "impact": "low",
+   "group_id": "preset_flow",
+   "ui_available": false
+  },
+  {
+   "key": "SimplePresetFlow.PRE_EAT_RISE_MIN",
+   "name": "PRE_EAT_RISE_MIN",
+   "type": "Double",
+   "default": 10.0,
+   "unit": "min",
+   "min": null,
+   "max": null,
+   "used_in": [
+    {
+     "file": "SimplePresetFlow.kt",
+     "function": "SimplePresetFlow"
+    }
+   ],
+   "orphaned": false,
+   "negative_gate_key": null,
+   "negative_gate_note": null,
+   "logic_summary": "A rise this many minutes before the meal time still counts (the user may eat early).",
+   "impact": "low",
+   "group_id": "preset_flow",
+   "ui_available": false
+  },
+  {
+   "key": "SimplePresetFlow.MAX_HEADROOM_U",
+   "name": "MAX_HEADROOM_U",
+   "type": "Double",
+   "default": 3.0,
+   "unit": "U",
+   "min": null,
+   "max": null,
+   "used_in": [
+    {
+     "file": "SimplePresetFlow.kt",
+     "function": "SimplePresetFlow"
+    }
+   ],
+   "orphaned": false,
+   "negative_gate_key": null,
+   "negative_gate_note": null,
+   "logic_summary": "The most extra IOB room a meal can get above the normal limit, U (R1). Starting value.",
+   "impact": "low",
+   "group_id": "preset_flow",
+   "ui_available": false
+  },
+  {
+   "key": "SimplePresetFlow.BURST_SHARE",
+   "name": "BURST_SHARE",
+   "type": "Double",
+   "default": 0.4,
+   "unit": "share (0-1)",
+   "min": null,
+   "max": null,
+   "used_in": [
+    {
+     "file": "SimplePresetFlow.kt",
+     "function": "SimplePresetFlow"
+    }
+   ],
+   "orphaned": false,
+   "negative_gate_key": null,
+   "negative_gate_note": null,
+   "logic_summary": "The burst is this share of the preset insulin. Starting value.",
+   "impact": "low",
+   "group_id": "preset_flow",
+   "ui_available": false
+  },
+  {
+   "key": "SimplePresetFlow.BURST_WINDOW_MIN",
+   "name": "BURST_WINDOW_MIN",
+   "type": "Double",
+   "default": 45.0,
+   "unit": "min",
+   "min": null,
+   "max": null,
+   "used_in": [
+    {
+     "file": "SimplePresetFlow.kt",
+     "function": "SimplePresetFlow"
+    }
+   ],
+   "orphaned": false,
+   "negative_gate_key": null,
+   "negative_gate_note": null,
+   "logic_summary": "The burst is only suggested in this time after the confirm, minutes. Starting value.",
+   "impact": "low",
+   "group_id": "preset_flow",
+   "ui_available": false
+  },
+  {
+   "key": "SimplePresetFlow.EXPIRY_MIN",
+   "name": "EXPIRY_MIN",
+   "type": "Double",
+   "default": 75.0,
+   "unit": "min",
+   "min": null,
+   "max": null,
+   "used_in": [
+    {
+     "file": "SimplePresetFlow.kt",
+     "function": "SimplePresetFlow"
+    }
+   ],
+   "orphaned": false,
+   "negative_gate_key": null,
+   "negative_gate_note": null,
+   "logic_summary": "An armed preset without a rise ends this long after the meal time, minutes. Starting value.",
+   "impact": "low",
+   "group_id": "preset_flow",
+   "ui_available": false
+  },
+  {
+   "key": "SimpleSensLearner.HORIZON_MS",
+   "name": "HORIZON_MS",
+   "type": "Int",
+   "default": 1800000,
+   "unit": "ms",
+   "min": null,
+   "max": null,
+   "used_in": [
+    {
+     "file": "SimpleSensLearner.kt",
+     "function": "SimpleSensLearner"
+    }
+   ],
+   "orphaned": false,
+   "negative_gate_key": null,
+   "negative_gate_note": null,
+   "logic_summary": "Constant HORIZON_MS in SimpleSensLearner.",
+   "impact": "low",
+   "group_id": "learner",
+   "ui_available": false
+  },
+  {
+   "key": "SimpleSensLearner.MIN_MULTIPLIER",
+   "name": "MIN_MULTIPLIER",
+   "type": "Double",
+   "default": 0.8,
+   "unit": "",
+   "min": null,
+   "max": null,
+   "used_in": [
+    {
+     "file": "SimpleSensLearner.kt",
+     "function": "SimpleSensLearner"
+    }
+   ],
+   "orphaned": false,
+   "negative_gate_key": null,
+   "negative_gate_note": null,
+   "logic_summary": "Lowest multiplier. Same range as the V5 sensitivity setting (0.8 to 1.2). Starting value.",
+   "impact": "low",
+   "group_id": "learner",
+   "ui_available": false
+  },
+  {
+   "key": "SimpleSensLearner.MAX_MULTIPLIER",
+   "name": "MAX_MULTIPLIER",
+   "type": "Double",
+   "default": 1.2,
+   "unit": "",
+   "min": null,
+   "max": null,
+   "used_in": [
+    {
+     "file": "SimpleSensLearner.kt",
+     "function": "SimpleSensLearner"
+    }
+   ],
+   "orphaned": false,
+   "negative_gate_key": null,
+   "negative_gate_note": null,
+   "logic_summary": "Highest multiplier. Starting value.",
+   "impact": "low",
+   "group_id": "learner",
+   "ui_available": false
+  },
+  {
+   "key": "SimpleSensLearner.ERROR_SCALE_MGDL",
+   "name": "ERROR_SCALE_MGDL",
+   "type": "Double",
+   "default": 30.0,
+   "unit": "mg/dL",
+   "min": null,
+   "max": null,
+   "used_in": [
+    {
+     "file": "SimpleSensLearner.kt",
+     "function": "SimpleSensLearner"
+    }
+   ],
+   "orphaned": false,
+   "negative_gate_key": null,
+   "negative_gate_note": null,
+   "logic_summary": "An error of this size (mg/dL) or more gives the full step. Starting value.",
+   "impact": "low",
+   "group_id": "learner",
+   "ui_available": false
+  },
+  {
+   "key": "SimpleSensLearner.STEP",
+   "name": "STEP",
+   "type": "Double",
+   "default": 0.003,
+   "unit": "",
+   "min": null,
+   "max": null,
+   "used_in": [
+    {
+     "file": "SimpleSensLearner.kt",
+     "function": "SimpleSensLearner"
+    }
+   ],
+   "orphaned": false,
+   "negative_gate_key": null,
+   "negative_gate_note": null,
+   "logic_summary": "The biggest step per sample. At 12 samples per hour the multiplier can move about 0.036 per hour.",
+   "impact": "low",
+   "group_id": "learner",
+   "ui_available": false
+  },
+  {
+   "key": "SimpleSensLearner.LEAK",
+   "name": "LEAK",
+   "type": "Double",
+   "default": 0.998,
+   "unit": "",
+   "min": null,
+   "max": null,
+   "used_in": [
+    {
+     "file": "SimpleSensLearner.kt",
+     "function": "SimpleSensLearner"
+    }
+   ],
+   "orphaned": false,
+   "negative_gate_key": null,
+   "negative_gate_note": null,
+   "logic_summary": "Each sample keeps this share of the distance to 1.0. Makes old lessons fade. Starting value.",
+   "impact": "low",
+   "group_id": "learner",
+   "ui_available": false
+  },
+  {
+   "key": "SimpleSensLearner.MIN_SPACING_MS",
+   "name": "MIN_SPACING_MS",
+   "type": "Int",
+   "default": 240000,
+   "unit": "ms",
+   "min": null,
+   "max": null,
+   "used_in": [
+    {
+     "file": "SimpleSensLearner.kt",
+     "function": "SimpleSensLearner"
+    }
+   ],
+   "orphaned": false,
+   "negative_gate_key": null,
+   "negative_gate_note": null,
+   "logic_summary": "Two predictions must be at least this far apart (one cycle).",
+   "impact": "low",
+   "group_id": "learner",
+   "ui_available": false
+  },
+  {
+   "key": "SimpleSensLearner.MAX_LATE_MS",
+   "name": "MAX_LATE_MS",
+   "type": "Int",
+   "default": 600000,
+   "unit": "ms",
+   "min": null,
+   "max": null,
+   "used_in": [
+    {
+     "file": "SimpleSensLearner.kt",
+     "function": "SimpleSensLearner"
+    }
+   ],
+   "orphaned": false,
+   "negative_gate_key": null,
+   "negative_gate_note": null,
+   "logic_summary": "Samples later than this after the due time are dropped.",
+   "impact": "low",
+   "group_id": "learner",
+   "ui_available": false
+  },
+  {
+   "key": "SimpleSensLearner.MAX_PENDING",
+   "name": "MAX_PENDING",
+   "type": "Int",
+   "default": 40,
+   "unit": "",
+   "min": null,
+   "max": null,
+   "used_in": [
+    {
+     "file": "SimpleSensLearner.kt",
+     "function": "SimpleSensLearner"
+    }
+   ],
+   "orphaned": false,
+   "negative_gate_key": null,
+   "negative_gate_note": null,
+   "logic_summary": "Upper size of the waiting list (3 hours of cycles).",
+   "impact": "low",
+   "group_id": "learner",
+   "ui_available": false
+  },
+  {
+   "key": "SimpleShadow.QUIET_DELTA",
+   "name": "QUIET_DELTA",
+   "type": "Double",
+   "default": 3.0,
+   "unit": "",
+   "min": null,
+   "max": null,
+   "used_in": [
+    {
+     "file": "SimpleShadow.kt",
+     "function": "SimpleShadow"
+    }
+   ],
+   "orphaned": false,
+   "negative_gate_key": null,
+   "negative_gate_note": null,
+   "logic_summary": "A cycle is \"flat\" when the glucose changes by no more than this per 5 minutes. Same as the V7 shadow.",
+   "impact": "low",
+   "group_id": "gates",
+   "ui_available": false
+  },
+  {
+   "key": "SimpleTddNoBolus.WINDOW_HOURS",
+   "name": "WINDOW_HOURS",
+   "type": "Double",
+   "default": 4.0,
+   "unit": "",
+   "min": null,
+   "max": null,
+   "used_in": [
+    {
+     "file": "SimpleTddNoBolus.kt",
+     "function": "SimpleTddNoBolus"
+    }
+   ],
+   "orphaned": false,
+   "negative_gate_key": null,
+   "negative_gate_note": null,
+   "logic_summary": "Constant WINDOW_HOURS in SimpleTddNoBolus.",
+   "impact": "low",
+   "group_id": "other",
+   "ui_available": false
+  },
+  {
+   "key": "SimpleTddNoBolus.WEIGHT_4H",
+   "name": "WEIGHT_4H",
+   "type": "Double",
+   "default": 1.4,
+   "unit": "",
+   "min": null,
+   "max": null,
+   "used_in": [
+    {
+     "file": "SimpleTddNoBolus.kt",
+     "function": "SimpleTddNoBolus"
+    }
+   ],
+   "orphaned": false,
+   "negative_gate_key": null,
+   "negative_gate_note": null,
+   "logic_summary": "Constant WEIGHT_4H in SimpleTddNoBolus.",
+   "impact": "low",
+   "group_id": "other",
+   "ui_available": false
+  },
+  {
+   "key": "SimpleTddNoBolus.WEIGHT_8TO4H",
+   "name": "WEIGHT_8TO4H",
+   "type": "Double",
+   "default": 0.6,
+   "unit": "",
+   "min": null,
+   "max": null,
+   "used_in": [
+    {
+     "file": "SimpleTddNoBolus.kt",
+     "function": "SimpleTddNoBolus"
+    }
+   ],
+   "orphaned": false,
+   "negative_gate_key": null,
+   "negative_gate_note": null,
+   "logic_summary": "Constant WEIGHT_8TO4H in SimpleTddNoBolus.",
+   "impact": "low",
+   "group_id": "other",
+   "ui_available": false
+  },
+  {
+   "key": "SimpleTddNoBolus.LOW_8H_SHARE",
+   "name": "LOW_8H_SHARE",
+   "type": "Double",
+   "default": 0.75,
+   "unit": "share (0-1)",
+   "min": null,
+   "max": null,
+   "used_in": [
+    {
+     "file": "SimpleTddNoBolus.kt",
+     "function": "SimpleTddNoBolus"
+    }
+   ],
+   "orphaned": false,
+   "negative_gate_key": null,
+   "negative_gate_note": null,
+   "logic_summary": "Constant LOW_8H_SHARE in SimpleTddNoBolus.",
+   "impact": "low",
+   "group_id": "other",
+   "ui_available": false
+  },
+  {
+   "key": "SimpleUamBoost.ACCEL_WEIGHT",
+   "name": "ACCEL_WEIGHT",
+   "type": "Double",
+   "default": 0.1,
+   "unit": "",
+   "min": null,
+   "max": null,
+   "used_in": [
+    {
+     "file": "SimpleUamBoost.kt",
+     "function": "SimpleUamBoost"
+    }
+   ],
+   "orphaned": false,
+   "negative_gate_key": null,
+   "negative_gate_note": null,
+   "logic_summary": "Weight of the acceleration factor. Starting value, not tuned.",
+   "impact": "low",
+   "group_id": "uam",
+   "ui_available": false
+  },
+  {
+   "key": "SimpleUamBoost.BRAKE_WEIGHT",
+   "name": "BRAKE_WEIGHT",
+   "type": "Double",
+   "default": 0.1,
+   "unit": "",
+   "min": null,
+   "max": null,
+   "used_in": [
+    {
+     "file": "SimpleUamBoost.kt",
+     "function": "SimpleUamBoost"
+    }
+   ],
+   "orphaned": false,
+   "negative_gate_key": null,
+   "negative_gate_note": null,
+   "logic_summary": "Weight of the brake (the rise slows down or the glucose falls faster). Starting value, not tuned.",
+   "impact": "low",
+   "group_id": "uam",
+   "ui_available": false
+  },
+  {
+   "key": "SimpleUamBoost.DURA_WEIGHT",
+   "name": "DURA_WEIGHT",
+   "type": "Double",
+   "default": 0.5,
+   "unit": "",
+   "min": null,
+   "max": null,
+   "used_in": [
+    {
+     "file": "SimpleUamBoost.kt",
+     "function": "SimpleUamBoost"
+    }
+   ],
+   "orphaned": false,
+   "negative_gate_key": null,
+   "negative_gate_note": null,
+   "logic_summary": "Weight of the plateau factor. Starting value, not tuned.",
+   "impact": "low",
+   "group_id": "uam",
+   "ui_available": false
+  },
+  {
+   "key": "SimpleUamBoost.MAX_MULTIPLIER",
+   "name": "MAX_MULTIPLIER",
+   "type": "Double",
+   "default": 1.5,
+   "unit": "",
+   "min": null,
+   "max": null,
+   "used_in": [
+    {
+     "file": "SimpleUamBoost.kt",
+     "function": "SimpleUamBoost"
+    }
+   ],
+   "orphaned": false,
+   "negative_gate_key": null,
+   "negative_gate_note": null,
+   "logic_summary": "Highest multiplier. Starting value, not tuned.",
+   "impact": "low",
+   "group_id": "uam",
+   "ui_available": false
+  },
+  {
+   "key": "SimpleUamBoost.MIN_MULTIPLIER",
+   "name": "MIN_MULTIPLIER",
+   "type": "Double",
+   "default": 0.8,
+   "unit": "",
+   "min": null,
+   "max": null,
+   "used_in": [
+    {
+     "file": "SimpleUamBoost.kt",
+     "function": "SimpleUamBoost"
+    }
+   ],
+   "orphaned": false,
+   "negative_gate_key": null,
+   "negative_gate_note": null,
+   "logic_summary": "Lowest multiplier (the brake). Starting value, not tuned.",
+   "impact": "low",
+   "group_id": "uam",
+   "ui_available": false
+  },
+  {
+   "key": "SimpleUamBoost.MIN_FIT_CORRELATION",
+   "name": "MIN_FIT_CORRELATION",
+   "type": "Double",
+   "default": 0.9,
+   "unit": "",
+   "min": null,
+   "max": null,
+   "used_in": [
+    {
+     "file": "SimpleUamBoost.kt",
+     "function": "SimpleUamBoost"
+    }
+   ],
+   "orphaned": false,
+   "negative_gate_key": null,
+   "negative_gate_note": null,
+   "logic_summary": "The parabola fit must be at least this good (r squared). Same limit as AutoISF.",
+   "impact": "low",
+   "group_id": "uam",
+   "ui_available": false
+  },
+  {
+   "key": "SimpleUamBoost.MIN_PLATEAU_MINUTES",
+   "name": "MIN_PLATEAU_MINUTES",
+   "type": "Double",
+   "default": 10.0,
+   "unit": "",
+   "min": null,
+   "max": null,
+   "used_in": [
+    {
+     "file": "SimpleUamBoost.kt",
+     "function": "SimpleUamBoost"
+    }
+   ],
+   "orphaned": false,
+   "negative_gate_key": null,
+   "negative_gate_note": null,
+   "logic_summary": "A plateau must last at least this long (minutes). Same limit as AutoISF.",
+   "impact": "low",
+   "group_id": "uam",
+   "ui_available": false
+  },
+  {
+   "key": "SimpleUamBoost.LIFT_ABOVE_TARGET_MGDL",
+   "name": "LIFT_ABOVE_TARGET_MGDL",
+   "type": "Double",
+   "default": 10.0,
+   "unit": "mg/dL",
+   "min": null,
+   "max": null,
+   "used_in": [
+    {
+     "file": "SimpleUamBoost.kt",
+     "function": "SimpleUamBoost"
+    }
+   ],
+   "orphaned": false,
+   "negative_gate_key": null,
+   "negative_gate_note": null,
+   "logic_summary": "A lift needs the glucose to be at least this far above the target (mg/dL).",
+   "impact": "low",
+   "group_id": "uam",
+   "ui_available": false
+  }
+ ],
+ "feature_groups": [
+  {
+   "id": "learner",
+   "name": "Sensitivity learner",
+   "description": "A slow, clamped multiplier (0.8-1.2) learned from the 30-minute prediction error in quiet cycles. Shadow only.",
+   "gate_key": null,
+   "param_count": 9,
+   "key_params": [
+    "SimpleSensLearner.HORIZON_MS",
+    "SimpleSensLearner.MIN_MULTIPLIER",
+    "SimpleSensLearner.MAX_MULTIPLIER",
+    "SimpleSensLearner.ERROR_SCALE_MGDL",
+    "SimpleSensLearner.STEP",
+    "SimpleSensLearner.LEAK",
+    "SimpleSensLearner.MIN_SPACING_MS",
+    "SimpleSensLearner.MAX_LATE_MS"
+   ]
+  },
+  {
+   "id": "uam",
+   "name": "UAM boost",
+   "description": "Bounded dose multiplier from glucose acceleration and plateau time (taken from AutoISF ideas). Shadow only.",
+   "gate_key": null,
+   "param_count": 8,
+   "key_params": [
+    "SimpleUamBoost.ACCEL_WEIGHT",
+    "SimpleUamBoost.BRAKE_WEIGHT",
+    "SimpleUamBoost.DURA_WEIGHT",
+    "SimpleUamBoost.MAX_MULTIPLIER",
+    "SimpleUamBoost.MIN_MULTIPLIER",
+    "SimpleUamBoost.MIN_FIT_CORRELATION",
+    "SimpleUamBoost.MIN_PLATEAU_MINUTES",
+    "SimpleUamBoost.LIFT_ABOVE_TARGET_MGDL"
+   ]
+  },
+  {
+   "id": "meal_plan",
+   "name": "Meal presets",
+   "description": "Care Portal note 'simple small|medium|big|pizza [minutes]'. A preset gives carbs and absorption shape, not insulin.",
+   "gate_key": null,
+   "param_count": 1,
+   "key_params": [
+    "SimpleMealPlan.MAX_OFFSET_MIN"
+   ]
+  },
+  {
+   "id": "preset_flow",
+   "name": "Preset flow v2",
+   "description": "Arm, mini pre-bolus, fast confirm + burst, expiry. In ENTERED mode (carbs entered) it only follows. Shadow only.",
+   "gate_key": null,
+   "param_count": 8,
+   "key_params": [
+    "SimplePresetFlow.FLOOR_MGDL",
+    "SimplePresetFlow.RISE_DELTA",
+    "SimplePresetFlow.ACCEL_MIN",
+    "SimplePresetFlow.PRE_EAT_RISE_MIN",
+    "SimplePresetFlow.MAX_HEADROOM_U",
+    "SimplePresetFlow.BURST_SHARE",
+    "SimplePresetFlow.BURST_WINDOW_MIN",
+    "SimplePresetFlow.EXPIRY_MIN"
+   ]
+  },
+  {
+   "id": "context",
+   "name": "User context",
+   "description": "Care Portal note 'simple sport|ill|stress|alcohol [low|medium|high] [minutes]' gives one bounded dose factor (0.50-1.10).",
+   "gate_key": null,
+   "param_count": 6,
+   "key_params": [
+    "SimpleContext.MIN_FACTOR",
+    "SimpleContext.MAX_FACTOR",
+    "SimpleContext.MAX_DURATION_MIN",
+    "SimpleContext.HIGH_BG_MGDL",
+    "SimpleContext.RISING_DELTA",
+    "SimpleContext.HOLD_SCALE"
+   ]
+  },
+  {
+   "id": "manual_bolus",
+   "name": "Manual bolus watch",
+   "description": "Log helper: manual bolus at a falling glucose and the lowest glucose afterwards.",
+   "gate_key": null,
+   "param_count": 5,
+   "key_params": [
+    "SimpleManualBolus.WINDOW_MS",
+    "SimpleManualBolus.KEEP_MS",
+    "SimpleManualBolus.MIN_UNITS",
+    "SimpleManualBolus.FALLING_DELTA",
+    "SimpleManualBolus.MAX_SAMPLE_AGE_MS"
+   ]
+  },
+  {
+   "id": "gates",
+   "name": "Gates and tags",
+   "description": "Max SMB, IOB room, pump step, and the tags written into the APS reason text.",
+   "gate_key": null,
+   "param_count": 1,
+   "key_params": [
+    "SimpleShadow.QUIET_DELTA"
+   ]
+  },
+  {
+   "id": "announce",
+   "name": "Input sheet notes",
+   "description": "Note text written by the dashboard sheet, and the cancel note 'simple off'.",
+   "gate_key": null,
+   "param_count": 0,
+   "key_params": []
+  }
+ ]
+}

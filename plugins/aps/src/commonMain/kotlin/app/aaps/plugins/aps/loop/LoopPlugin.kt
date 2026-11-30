@@ -225,7 +225,7 @@ class LoopPlugin(
     private fun elapsedRealtimeMs(): Long = monotonicStart.elapsedNow().inWholeMilliseconds
 
     /**
-     * Wall-clock time of last successful [invoke] from the glucose worker (`Calculation for … cause=EventNewBG` / History).
+     * Wall-clock time of last successful [invoke] from the glucose worker (`Calculation for <glucose value>`).
      * Skips AIMI periodic autodrive when a glucose-driven loop already ran recently; periodic fallback still runs if BG stalls.
      */
     private var lastGlucoseWorkerLoopWallClock: Long = 0L
@@ -313,11 +313,6 @@ class LoopPlugin(
             }
         }
     }
-
-    /** Matches InvokeLoopWorker initiator: `Calculation for … (cause=EventNewBG)` etc. */
-    private fun isGlucoseWorkerInitiator(initiator: String): Boolean =
-        initiator.startsWith("Calculation for ") &&
-            (initiator.contains("cause=EventNewBG") || initiator.contains("cause=EventNewHistoryData"))
 
 
     override suspend fun onStop() {
@@ -828,7 +823,7 @@ class LoopPlugin(
                 return
             }
 
-            if (isGlucoseWorkerInitiator(initiator)) {
+            if (isGlucoseLoopInitiator(initiator)) {
                 lastGlucoseWorkerLoopWallClock = dateUtil.now()
             }
 

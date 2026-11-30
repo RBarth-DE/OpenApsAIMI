@@ -48,10 +48,14 @@ import app.aaps.core.ui.toast.ToastUtils
 import app.aaps.plugins.main.R
 import app.aaps.plugins.main.general.dashboard.DashboardEmbeddedComposeState
 import app.aaps.ui.compose.overview.graphs.DEFAULT_GRAPH_ZOOM_MINUTES
+import app.aaps.ui.compose.overview.graphs.GraphInspectOverlay
+import app.aaps.ui.compose.overview.graphs.GraphInspectState
 import app.aaps.ui.compose.overview.graphs.GraphViewModel
 import app.aaps.ui.compose.overview.graphs.SecondaryGraphCompose
 import app.aaps.ui.compose.overview.graphs.TreatmentBeltGraphCompose
 import app.aaps.ui.compose.overview.graphs.bgReadingTintColor
+import app.aaps.ui.compose.overview.graphs.closesInspectPillOnTouch
+import app.aaps.ui.compose.overview.graphs.graphInspectTouch
 import com.patrykandpatrick.vico.compose.cartesian.Scroll
 import com.patrykandpatrick.vico.compose.cartesian.Zoom
 import com.patrykandpatrick.vico.compose.cartesian.rememberVicoScrollState
@@ -484,52 +488,76 @@ internal fun DashboardGraphComposeCard(
                                 } else {
                                     bgDesiredHeight to iobDesiredHeight
                                 }
-                            Column(
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                // Same stack order / overlap as [app.aaps.ui.compose.overview.graphs.GraphsSection]
-                                TreatmentBeltGraphCompose(
-                                    viewModel = graphViewModel,
-                                    scrollState = scrollState,
-                                    zoomState = zoomState,
-                                    derivedTimeRange = chartTimeRange,
-                                    nowTimestamp = nowTs,
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-                                Box(
+                            // Shared by the belt, the BG graph and the IOB graph: a tap on a belt icon or a press and hold
+                            // shows the pill, like on the Overview screen (GraphsSection). Without it the belt does nothing.
+                            val inspect = remember { GraphInspectState() }
+                            val inspectBgReadings by graphViewModel.bgReadingsFlow.collectAsStateWithLifecycle()
+                            Box(modifier = Modifier.fillMaxWidth()) {
+                                Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .offset(y = (-16).dp)
-                                        .height(bgHeight)
-                                        .then(smbTapModifier),
+                                        .closesInspectPillOnTouch(inspect),
                                 ) {
-                                    DashboardBgGraphVico(
-                                        graphViewModel = graphViewModel,
-                                        graphRenderInput = renderInput,
-                                        scrollState = scrollState,
-                                        zoomState = zoomState,
-                                        derivedTimeRange = chartTimeRange,
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
-                                Spacer(modifier = Modifier.height(interChartSpacing))
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .offset(y = (-8).dp),
-                                ) {
-                                    SecondaryGraphCompose(
+                                    // Same stack order / overlap as [app.aaps.ui.compose.overview.graphs.GraphsSection]
+                                    TreatmentBeltGraphCompose(
                                         viewModel = graphViewModel,
-                                        seriesTypes = listOf(SeriesType.IOB),
+                                        inspect = inspect,
                                         scrollState = scrollState,
                                         zoomState = zoomState,
                                         derivedTimeRange = chartTimeRange,
                                         nowTimestamp = nowTs,
-                                        activityOverlay = false,
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(iobHeight),
+                                            .graphInspectTouch(inspect),
                                     )
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .offset(y = (-16).dp)
+                                            .height(bgHeight)
+                                            .then(smbTapModifier),
+                                    ) {
+                                        DashboardBgGraphVico(
+                                            graphViewModel = graphViewModel,
+                                            graphRenderInput = renderInput,
+                                            inspect = inspect,
+                                            scrollState = scrollState,
+                                            zoomState = zoomState,
+                                            derivedTimeRange = chartTimeRange,
+                                            modifier = Modifier.fillMaxSize().graphInspectTouch(inspect),
+                                        )
+                                        // Inside the BG graph box, on its empty top: it cannot sit above the card or under the belt.
+                                        GraphInspectOverlay(
+                                            inspect = inspect,
+                                            graphViewModel = graphViewModel,
+                                            bgReadings = inspectBgReadings,
+                                            minTimestamp = chartTimeRange?.first,
+                                            modifier = Modifier
+                                                .align(Alignment.TopCenter)
+                                                .fillMaxWidth()
+                                                .padding(top = 4.dp, start = 36.dp, end = 36.dp),
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.height(interChartSpacing))
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .offset(y = (-8).dp),
+                                    ) {
+                                        SecondaryGraphCompose(
+                                            viewModel = graphViewModel,
+                                            seriesTypes = listOf(SeriesType.IOB),
+                                            scrollState = scrollState,
+                                            zoomState = zoomState,
+                                            derivedTimeRange = chartTimeRange,
+                                            nowTimestamp = nowTs,
+                                            activityOverlay = false,
+                                            inspect = inspect,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(iobHeight),
+                                        )
+                                    }
                                 }
                             }
                         }

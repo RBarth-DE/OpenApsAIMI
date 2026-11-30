@@ -291,11 +291,10 @@ class InspectLine(
 ) : Decoration {
 
     override fun drawOverLayers(context: CartesianDrawingContext) {
-        val x = state.lineX ?: return
         with(context) {
             val xStep = ranges.xStep
             if (xStep == 0.0) return
-            // Before the line itself, so the mapping is fresh when the long press comes, see GraphInspectState.fingerX
+            // Before anything can return, so the mapping is fresh when a tap or long press comes, see GraphInspectState.fingerX
             state.pxPerX = (layerDimensions.xSpacing / xStep).toFloat()
             state.originPx = layerBounds.left + layerDimensions.startPadding - scroll
             state.minX = ranges.minX

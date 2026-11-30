@@ -50,6 +50,7 @@ import app.aaps.core.ui.compose.AapsSpacing
 import app.aaps.core.ui.compose.AapsTheme
 import app.aaps.core.ui.compose.LocalConfig
 import app.aaps.core.ui.compose.LocalScreenOpener
+import app.aaps.core.ui.compose.LocalSimpleAnnounceHost
 import app.aaps.core.ui.compose.TonalIcon
 import app.aaps.core.ui.compose.icons.IcAuditMonitor
 import app.aaps.core.ui.compose.icons.IcDroplet
@@ -118,6 +119,8 @@ fun OverviewScreenStacked(
     val statusPanelState by graphViewModel.statusPanelFlow.collectAsStateWithLifecycle()
     val auditorState by graphViewModel.auditorStateFlow.collectAsStateWithLifecycle()
     val screenOpener = LocalScreenOpener.current
+    val simpleHost = LocalSimpleAnnounceHost.current
+    var showSimpleSheet by rememberSaveable { mutableStateOf(false) }
     val glass = LocalOverviewGlass.current
 
     var statusExpanded by rememberSaveable { mutableStateOf(false) }
@@ -262,8 +265,17 @@ fun OverviewScreenStacked(
                         screenOpener.open("app.aaps.plugins.aps.openAPSAIMI.context.ui.ContextActivity")
                     }
                 }
+                if (simpleHost.isAvailable) {
+                    AimiQuickTile(
+                        elementType = ElementType.QUICK_WIZARD_MANAGEMENT,
+                        label = stringResource(app.aaps.core.ui.CoreUiStrings.simple_btn),
+                    ) {
+                        showSimpleSheet = true
+                    }
+                }
             }
         }
+        if (showSimpleSheet && simpleHost.isAvailable) simpleHost.Sheet { showSimpleSheet = false }
 
         OverviewStatusSection(
             sensorStatus = statusState.sensorStatus,

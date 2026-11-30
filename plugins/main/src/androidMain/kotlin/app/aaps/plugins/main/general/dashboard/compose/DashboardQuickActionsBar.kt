@@ -39,6 +39,7 @@ fun DashboardQuickActionsBar(
     onAdjust: () -> Unit,
     onMeal: () -> Unit,
     onContext: () -> Unit,
+    onSimple: (() -> Unit)? = null,
     compact: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
@@ -101,6 +102,16 @@ fun DashboardQuickActionsBar(
             compact = compact,
             modifier = Modifier.weight(1f),
         )
+        if (onSimple != null) {
+            QuickActionTile(
+                elementType = ElementType.QUICK_WIZARD_MANAGEMENT,
+                label = stringResource(R.string.simple_tile),
+                contentDescription = stringResource(R.string.dashboard_cd_chip_simple),
+                onClick = wrapped(onSimple, stringResource(R.string.dashboard_chip_announced_simple_opened)),
+                compact = compact,
+                modifier = Modifier.weight(1f),
+            )
+        }
     }
 }
 

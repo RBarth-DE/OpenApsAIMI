@@ -16,6 +16,9 @@ interface DashboardHeroCommands : CircleTopActionListener {
     fun openBolusWizard()
     fun openQuickWizardManagement()
     fun openTempTargetManagement()
+
+    /** The Simple input sheet. Null when the Simple shadow is not available (no tile, no sheet). */
+    val simple: SimpleAnnounceActions? get() = null
 }
 
 object NoopDashboardHeroCommands : DashboardHeroCommands {

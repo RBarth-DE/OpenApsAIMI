@@ -6,6 +6,7 @@ import app.aaps.plugins.aps.openAPSAIMI.OpenAPSAIMIPlugin
 import app.aaps.plugins.aps.openAPSAutoISF.OpenAPSAutoISFPlugin
 import app.aaps.plugins.aps.openAPSBoost.OpenAPSBoostPlugin
 import app.aaps.plugins.aps.openAPSBoostV5.OpenAPSBoostV5Plugin
+import app.aaps.plugins.aps.openAPSSimple.OpenAPSSimplePlugin
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.ContributesTo
@@ -14,7 +15,7 @@ import dev.zacsweers.metro.IntoMap
 import dev.zacsweers.metro.Provides
 
 /**
- * Registers the fork's own APS plugins: AIMI (225), AutoISF (230), Boost (231) and Boost V5 (239).
+ * Registers the fork's own APS plugins: AIMI (225), AutoISF (230), Boost (231), Boost V5 (239) and Simple (241; 240 is Autotune).
  *
  * These are Android only, so they are registered from `androidMain` and the plugins themselves live
  * there too. Other targets link this module but not these plugins, exactly as `:plugins:source`
@@ -48,6 +49,11 @@ object ApsForkPluginRegistrations {
     @IntoMap
     @IntKey(239)
     fun openApsBoostV5Entry(plugin: OpenAPSBoostV5Plugin): PluginBase = plugin
+
+    @Provides
+    @IntoMap
+    @IntKey(241)
+    fun openApsSimpleEntry(plugin: OpenAPSSimplePlugin): PluginBase = plugin
 
     /**
      * The meal hypothesis history lives inside the Boost V5 plugin. Callers (the overview graph)

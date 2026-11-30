@@ -14,6 +14,8 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import app.aaps.core.data.configuration.Constants
 import app.aaps.core.data.model.BS
+import app.aaps.core.data.model.GlucoseUnit
+import app.aaps.core.data.model.TE
 import app.aaps.core.data.model.TB
 import app.aaps.core.ui.compose.ScreenMode
 import app.aaps.core.data.time.T
@@ -48,6 +50,9 @@ import app.aaps.core.keys.StringKey
 import app.aaps.core.keys.UnitDoubleKey
 import app.aaps.core.keys.interfaces.Preferences
 import app.aaps.plugins.aps.openAPSAIMI.advisor.AimiProfileAdvisorActivity
+import app.aaps.plugins.main.general.dashboard.compose.SimpleAnnounceActions
+import app.aaps.plugins.main.general.dashboard.compose.SimpleAnnounceActionsImpl
+import app.aaps.plugins.main.general.dashboard.compose.isSimpleShadowHost
 import app.aaps.plugins.aps.openAPSAIMI.advisor.auditor.model.AuditorUIState
 import app.aaps.plugins.aps.openAPSAIMI.advisor.auditor.ui.AuditorNotificationManager
 import app.aaps.plugins.aps.openAPSAIMI.advisor.auditor.ui.AuditorStatusIndicator
@@ -1490,7 +1495,15 @@ internal class DashboardShellController(
             override fun openTempTargetManagement() = withBolusProtection { activity ->
                 uiInteraction.openTempTargetManagementScreen(activity)
             }
+
+            // The Simple shadow runs inside the shared Boost engine (Boost and Boost V6), so the tile shows only for those.
+            override val simple: SimpleAnnounceActions?
+                get() = if (isSimpleShadowHost(activePlugin.activeAPS)) simpleAnnounceActions else null
         }
+
+    private val simpleAnnounceActions: SimpleAnnounceActions by lazy {
+        SimpleAnnounceActionsImpl(persistenceLayer, deps.dateUtil)
+    }
 
     private fun createGlassHeroCommands(): GlassHeroCommands =
         object : GlassHeroCommands {

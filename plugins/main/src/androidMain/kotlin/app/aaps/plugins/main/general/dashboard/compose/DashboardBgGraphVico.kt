@@ -10,6 +10,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.aaps.core.interfaces.overview.graph.SeriesType
 import app.aaps.plugins.main.general.dashboard.DashboardEmbeddedComposeState
 import app.aaps.ui.compose.overview.graphs.BgGraphCompose
+import app.aaps.ui.compose.overview.graphs.GraphInspectState
 import app.aaps.ui.compose.overview.graphs.GraphViewModel
 import com.patrykandpatrick.vico.compose.cartesian.VicoScrollState
 import com.patrykandpatrick.vico.compose.cartesian.VicoZoomState
@@ -27,6 +28,7 @@ import com.patrykandpatrick.vico.compose.cartesian.VicoZoomState
 internal fun DashboardBgGraphVico(
     graphViewModel: GraphViewModel,
     graphRenderInput: DashboardEmbeddedComposeState.GraphRenderInput,
+    inspect: GraphInspectState,
     scrollState: VicoScrollState,
     zoomState: VicoZoomState,
     derivedTimeRange: Pair<Long, Long>?,
@@ -52,6 +54,7 @@ internal fun DashboardBgGraphVico(
             derivedTimeRange = derivedTimeRange,
             nowTimestamp = nowTimestamp,
             useMaterial3DashboardStyle = false,
+            inspect = inspect,
             dashboardSmbMarkers = graphRenderInput.smbMarkers,
             dashboardTbrSegments = graphRenderInput.tbrSegments,
             dashboardTbrMarkerEpochMs = graphRenderInput.tbrMarkerEpochMs,

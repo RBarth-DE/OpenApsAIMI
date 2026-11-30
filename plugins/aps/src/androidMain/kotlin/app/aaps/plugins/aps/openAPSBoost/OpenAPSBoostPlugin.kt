@@ -13,6 +13,7 @@ import app.aaps.core.data.aps.SMBDefaults
 import app.aaps.core.data.configuration.Constants
 import app.aaps.core.data.model.BS
 import app.aaps.core.data.model.GlucoseUnit
+import app.aaps.core.data.model.TE
 import app.aaps.core.data.model.TT
 import app.aaps.core.data.plugin.PluginType
 import app.aaps.core.data.time.T
@@ -76,7 +77,9 @@ import app.aaps.plugins.aps.R
 import app.aaps.plugins.aps.events.EventOpenAPSUpdateGui
 import app.aaps.plugins.aps.events.EventResetOpenAPSGui
 import org.json.JSONObject
+import java.time.Instant
 import java.time.LocalTime
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 import java.util.concurrent.TimeUnit
@@ -89,6 +92,15 @@ import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.min
 import app.aaps.plugins.aps.openAPSBoostV5.MealHypothesis
+import app.aaps.plugins.aps.openAPSAutoISF.GlucoseStatusCalculatorAutoIsf
+import app.aaps.plugins.aps.openAPSSimple.OpenAPSSimplePlugin
+import app.aaps.plugins.aps.openAPSSimple.SimpleContext
+import app.aaps.plugins.aps.openAPSSimple.SimpleManualBolus
+import app.aaps.plugins.aps.openAPSSimple.SimpleMealPlan
+import app.aaps.plugins.aps.openAPSSimple.SimplePresetFlow
+import app.aaps.plugins.aps.openAPSSimple.SimpleShadow
+import app.aaps.plugins.aps.openAPSSimple.SimpleTddNoBolus
+import app.aaps.plugins.aps.openAPSSimple.SimpleUamBoost
 
 @SingleIn(AppScope::class)
 open class OpenAPSBoostPlugin @Inject constructor(
@@ -131,12 +143,16 @@ open class OpenAPSBoostPlugin @Inject constructor(
     // is hidden from the plugin list and not user-selectable; this callback is the
     // only way V5 sees a cycle's data. The lambda avoids a hard DI cycle.
     private val boostV5Plugin: () -> app.aaps.plugins.aps.openAPSBoostV5.OpenAPSBoostV5Plugin,
+    // The selectable "Simple" plugin (active Simple layer). A provider, because that plugin injects a provider of this engine.
+    private val simplePlugin: () -> OpenAPSSimplePlugin,
     // Health Connect HR ingest — bridges Garmin Connect / Wear OS HR streams via Android
     // Health Connect into AAPS's local HR table. Pulled each Boost cycle (throttled internally).
     private val healthConnectHrIngest: HealthConnectHrIngest,
     // Activity-load SHADOW (2026-06-16) — HC steps → single-source daily totals for the step baseline.
     private val healthConnectStepsIngest: HealthConnectStepsIngest,
     private val loopProvider: () -> app.aaps.core.interfaces.aps.Loop,
+    // Simple APS shadow: the parabola fit (acceleration) and the plateau data. Read only.
+    private val glucoseStatusCalculatorAutoIsf: GlucoseStatusCalculatorAutoIsf,
     notificationManager: NotificationManager
 ) : PluginBase(
     PluginDescription()
@@ -160,6 +176,9 @@ open class OpenAPSBoostPlugin @Inject constructor(
     }
 
     companion object {
+        /** Pre-meal target is off for 60 min after a BG below this value. */
+        private const val PRE_MEAL_RECENT_LOW_MGDL = 70.0
+
         /**
          * Picks the sensitivity ratio that scales basal / targets / CR in determine_basal.
          * TDD-DynISF and traditional oref autosens are alternative adaptation mechanisms — never both:
@@ -230,6 +249,8 @@ open class OpenAPSBoostPlugin @Inject constructor(
     // ---- Calibration SMB block ----
     private val disposable = CompositeDisposable()
     @Volatile private var calibrationBlockedUntil: Long = 0L
+    /** Simple shadow tag of the last ISF calculation: the TDD without boluses in the 4 h and 8 h terms. */
+    @Volatile private var lastSimpleTddTag: String = SimpleTddNoBolus.NA_TAG
 
     override suspend fun onStart() {
         super.onStart()
@@ -312,6 +333,15 @@ open class OpenAPSBoostPlugin @Inject constructor(
         )
     }
 
+    // Simple APS shadow (see openAPSSimple/SimpleShadow.kt). The learner state is saved in a StringKey.
+    private val simpleShadow by lazy {
+        SimpleShadow(
+            loadState = { preferences.get(StringKey.ApsSimpleLearnerState) },
+            saveState = { preferences.put(StringKey.ApsSimpleLearnerState, it) },
+            logError = { msg, t -> aapsLogger.error(LTag.APS, msg, t) },
+        )
+    }
+
     // KAIROS Twin — physiological EnKF forecaster, held in memory across cycles (re-converges in
     // ~30 min after a restart; fail-safe). READ-ONLY telemetry; never touches the dose path. Uses the
     // validated default per-person parameters. (2026-07-18)
@@ -356,7 +386,8 @@ open class OpenAPSBoostPlugin @Inject constructor(
      * and the maxIOB/maxBasal constraint methods would silently stop applying. (2026-06-15.)
      */
     private fun engineActive(): Boolean =
-        isEnabled() || runCatching { boostV5Plugin().isEnabled() }.getOrDefault(false)
+        isEnabled() || runCatching { boostV5Plugin().isEnabled() }.getOrDefault(false) ||
+            runCatching { simplePlugin().isEnabled() }.getOrDefault(false)
 
     override fun supportsDynamicIc() = true
 
@@ -376,6 +407,8 @@ open class OpenAPSBoostPlugin @Inject constructor(
             BooleanKey.ApsBoostEnablePercentScale,
             DoubleKey.ApsBoostPercentScale,
             BooleanKey.ApsBoostHrIntegrationEnabled,
+            IntKey.ApsBoostHrRestingBpm,
+            IntKey.ApsBoostHrMaxBpm,
             BooleanKey.ApsBoostHrStressDetection,
             BooleanKey.ApsBoostNightModeEnabled,
             BooleanKey.ApsBoostPostExerciseRecoveryEnabled,
@@ -467,6 +500,7 @@ open class OpenAPSBoostPlugin @Inject constructor(
         val halfBasalTarget = SMBDefaults.half_basal_exercise_target
 
         val globalScale = 100.0 / profilePercent.toDouble()
+        lastSimpleTddTag = SimpleTddNoBolus.NA_TAG
 
         var sensNormalTarget = profileSens
         var ratio = 1.0
@@ -484,11 +518,14 @@ open class OpenAPSBoostPlugin @Inject constructor(
 
         if (useTdd) {
             // Fetch all TDD components — use allowMissingDays=true so partial data still works
-            val tdd7D = tddCalculator.averageTDD(tddCalculator.calculate(7, allowMissingDays = true))?.data?.totalAmount
+            val tdd7DData = tddCalculator.averageTDD(tddCalculator.calculate(7, allowMissingDays = true))?.data
+            val tdd7D = tdd7DData?.totalAmount
             val tdd1D = tddCalculator.averageTDD(tddCalculator.calculate(1, allowMissingDays = true))?.data?.totalAmount
             val tddLast24H = tddCalculator.calculateDaily(-24, 0)?.totalAmount
-            val tddLast4H = tddCalculator.calculateDaily(-4, 0)?.totalAmount
-            val tddLast8to4H = tddCalculator.calculateDaily(-8, -4)?.totalAmount
+            val tddLast4HData = tddCalculator.calculateDaily(-4, 0)
+            val tddLast8to4HData = tddCalculator.calculateDaily(-8, -4)
+            val tddLast4H = tddLast4HData?.totalAmount
+            val tddLast8to4H = tddLast8to4HData?.totalAmount
 
             debug.append("TDD data: 7D=${tdd7D?.let { Round.roundTo(it, 0.1) } ?: "null"}")
             debug.append(" | 1D=${tdd1D?.let { Round.roundTo(it, 0.1) } ?: "null"}")
@@ -531,6 +568,19 @@ open class OpenAPSBoostPlugin @Inject constructor(
                         ratio = max(min(tddLast24H / tdd7D, autosensMax), autosensMin)
                         sensNormalTarget /= ratio
                         debug.append("\nSens ratio: ${Round.roundTo(ratio, 0.01)} (24H/7D = ${Round.roundTo(tddLast24H, 0.1)}/${Round.roundTo(tdd7D, 0.1)}) → ISF=${Round.roundTo(sensNormalTarget, 0.1)}")
+                    }
+
+                    // Simple shadow: the same ISF if the 4 h and 8 h terms did not count boluses. Read only.
+                    runCatching {
+                        lastSimpleTddTag = SimpleTddNoBolus.tag(
+                            SimpleTddNoBolus.Inputs(
+                                tdd7D = tdd7D, bolus7D = tdd7DData?.bolusAmount ?: Double.NaN, tdd1D = tdd1D,
+                                total4H = tddLast4H, basal4H = tddLast4HData?.basalAmount ?: Double.NaN,
+                                basal8to4H = tddLast8to4HData?.basalAmount ?: Double.NaN,
+                                boostW8H = tddWeightedFromLast8H, boostTdd = tdd, adjustPercent = dynIsfAdjust,
+                                logTerm = logTerm, globalScale = globalScale, ratio = if (adjustSens) ratio else 1.0,
+                            )
+                        )
                     }
 
                     // ISF shadow — compute the V4.4.2-style EMA(τ=3h) sensitivity ratio
@@ -1034,8 +1084,8 @@ open class OpenAPSBoostPlugin @Inject constructor(
      * `runShadow()` runs either way, so V5 shadow telemetry is logged under V1 as well — only the
      * dose override is gated by [v5Active].
      */
-    suspend fun runEngine(initiator: String, tempBasalFallback: Boolean, v5Active: Boolean) {
-        aapsLogger.debug(LTag.APS, "runEngine from $initiator tempBasalFallback: $tempBasalFallback v5Active: $v5Active")
+    suspend fun runEngine(initiator: String, tempBasalFallback: Boolean, v5Active: Boolean, simpleActive: Boolean = false) {
+        aapsLogger.debug(LTag.APS, "runEngine from $initiator tempBasalFallback: $tempBasalFallback v5Active: $v5Active simpleActive: $simpleActive")
         // 2026-06-03: Trigger Health Connect HR ingest. Throttled internally; no-op if disabled.
         healthConnectHrIngest.syncIfDue()
         // 2026-06-16: Health Connect STEPS ingest (activity-load shadow). Throttled internally.
@@ -1305,6 +1355,22 @@ open class OpenAPSBoostPlugin @Inject constructor(
         val recentSteps30Min = StepService.getRecentStepCount30Min()
         val recentSteps60Min = StepService.getRecentStepCount60Min()
 
+        // Real exertion for the Simple context hold: average heart rate of the last minutes against the user's own
+        // resting and max pulse (Boost HR settings). It does not need Boost to be on (a high temp target turns it off).
+        // The step counters were all 0 on the user's sport days, so steps are only a second signal. No data: false.
+        val hrExertion: Boolean = try {
+            val avgHr = HrActivityCalculator.averageHrInWindow(
+                persistenceLayer.getHeartRatesFromTime(now - SimpleContext.EXERTION_WINDOW_MIN * 60_000L),
+                now, SimpleContext.EXERTION_WINDOW_MIN
+            )
+            SimpleContext.isExertion(avgHr, hrMaxBpm, hrLearnedDaytimeBpmCached ?: hrRestingBpm)
+        } catch (t: Exception) {
+            false
+        }
+        val simpleExertion = hrExertion ||
+            (activitySteps5 > 0 && recentSteps5Min > activitySteps5) ||
+            (activitySteps15 > 0 && recentSteps15Min > activitySteps15)
+
         // 7b. V6 anticipatory pre-meal low target (shadow-first).
         // Learned habitual meal times (from V5 CONFIRMED commits) lower the target ~45-60 min
         // before a meal so insulinReq is already elevated when carbs land. Exercise and
@@ -1325,6 +1391,18 @@ open class OpenAPSBoostPlugin @Inject constructor(
             val inRecovery = postExerciseRecoveryEnabled && now < recoveryWindowEnd
             if (exerciseNow || inRecovery) {
                 v6PreMealReason = "V6 pre-meal SUPPRESSED (${if (exerciseNow) "exercise" else "recovery"}); "
+                return@run
+            }
+            // A temp target is the user's own choice. The learned pre-meal target must not go under it
+            // (a sport target 180 was cut to 72 before a run, and Boost gave insulin).
+            if (isTempTarget) {
+                v6PreMealReason = "V6 pre-meal SUPPRESSED (temp target); "
+                return@run
+            }
+            // After a low in the last 60 min, do not push for more insulin (17:19 low 57, then at 17:45
+            // the pre-meal target 72 asked for an SMB at BG 84).
+            if (recentLowBG < PRE_MEAL_RECENT_LOW_MGDL) {
+                v6PreMealReason = "V6 pre-meal SUPPRESSED (recent low ${recentLowBG.toInt()}); "
                 return@run
             }
             val preMealTarget = preferences.getBoostDosing(DoubleKey.ApsBoostV6PreMealTargetMgdl)
@@ -1627,6 +1705,131 @@ open class OpenAPSBoostPlugin @Inject constructor(
                     hour = java.time.Instant.ofEpochMilli(now).atZone(java.time.ZoneId.systemDefault()).hour,
                 )
             }.onFailure { t -> aapsLogger.error(LTag.APS, "V7 shadow invocation failed (swallowed)", t) }
+            // Simple APS shadow (shell). Read-only: it gets plain values, never `it` (the RT), and
+            // only a "simple=...;" tag is appended to the reason text. See docs/SIMPLE_APS_DESIGN.md.
+            // Placed before the V6 override seam, so `it.units` is still the Boost would-dose.
+            runCatching {
+                // Acceleration and plateau come from the AutoISF glucose status. Null if it has no
+                // fresh data, then the UAM part stays neutral.
+                val autoIsfStatus = glucoseStatusCalculatorAutoIsf.getGlucoseStatusData(allowOldData = false)
+                val uamInputs = autoIsfStatus?.let { gs ->
+                    SimpleUamBoost.Inputs(
+                        bg = gs.glucose,
+                        targetMgdl = oapsProfile.target_bg,
+                        bgAcceleration = gs.bgAcceleration,
+                        fitCorrelation = gs.corrSqu,
+                        plateauMinutes = gs.duraISFminutes,
+                        plateauAverage = gs.duraISFaverage,
+                    )
+                }
+                // The IOB-only prediction, 30 minutes ahead (6 steps of 5 min). The curve is cut
+                // short when it goes flat, so use the last value then.
+                val iobCurve = it.predBGs?.IOB
+                val predictedBg30 = if (iobCurve != null && iobCurve.isNotEmpty())
+                    iobCurve[minOf(6, iobCurve.size - 1)].toDouble() else null
+                // The announced meal preset (Care Portal note "simple small|medium|big|pizza").
+                // A failure here only drops the meal part: the rest of the tag is still written.
+                var announcedMeal: SimpleMealPlan.Announcement? = null
+                var announcedDeliveredU = 0.0
+                val mealPlan = runCatching {
+                    val longest = SimpleMealPlan.Preset.entries.maxOf { p -> p.windowMin }
+                    val from = now - (longest * 60_000.0).toLong()
+                    // Two places can hold the keyword: a Care Portal note, and the Notes field of a
+                    // carbs entry (carbs dialog and bolus calculator). Each source is read on its
+                    // own, so a failure in one does not hide the other.
+                    val careportalNotes = runCatching {
+                        persistenceLayer.getTherapyEventDataFromTime(from, TE.Type.NOTE, true)
+                            .map { te -> te.timestamp to te.note }
+                    }.getOrDefault(emptyList())
+                    val carbNotes = runCatching {
+                        persistenceLayer.getCarbsFromTimeNotExpanded(from, true)
+                            .map { ca -> ca.timestamp to ca.notes }
+                    }.getOrDefault(emptyList())
+                    val notes = careportalNotes + carbNotes
+                    SimpleMealPlan.pickActive(notes, now)?.let { announcement ->
+                        val deliveredU = persistenceLayer
+                            .getBolusesFromTimeToTime(announcement.timestampMs, now, true)
+                            .sumOf { b -> b.amount }
+                        announcedMeal = announcement
+                        announcedDeliveredU = deliveredU
+                        SimpleMealPlan.plan(announcement, now, deliveredU, oapsProfile.carb_ratio)
+                    }
+                }.onFailure { t -> aapsLogger.error(LTag.APS, "Simple meal plan failed (swallowed)", t) }
+                    .getOrNull()
+                simpleShadow.runCycle(
+                    nowMs = now,
+                    bg = glucoseStatus.glucose,
+                    delta = glucoseStatus.delta,
+                    shortAvgDelta = glucoseStatus.shortAvgDelta,
+                    v5State = v5decision?.mealHypothesis,
+                    baselineDoseU = it.units,
+                    predictedBg30 = predictedBg30,
+                    uamInputs = uamInputs,
+                    meal = mealPlan,
+                )?.let { tag -> it.reason.append(tag) }
+                // Preset flow v2 (arm, mini pre-bolus, fast confirm + burst, expiry). Shadow only.
+                val iobNowU = iobArray.firstOrNull()?.iob ?: 0.0
+                val flowMeal = announcedMeal
+                // Carbs the user entered for this meal (R2): from 30 min before the note until now.
+                val enteredCarbsG = flowMeal?.let { a ->
+                    runCatching {
+                        persistenceLayer.getCarbsFromTimeNotExpanded(a.timestampMs - 30 * 60_000L, true)
+                            .filter { ca -> ca.amount > 0.0 }
+                            .sumOf { ca -> ca.amount }
+                    }.getOrDefault(0.0)
+                } ?: 0.0
+                it.reason.append(
+                    simpleShadow.flowTag(
+                        SimplePresetFlow.Inputs(
+                            announcement = flowMeal,
+                            nowMs = now,
+                            bg = glucoseStatus.glucose,
+                            delta = glucoseStatus.delta,
+                            shortAvgDelta = glucoseStatus.shortAvgDelta,
+                            longAvgDelta = glucoseStatus.longAvgDelta,
+                            v5State = v5decision?.mealHypothesis,
+                            totalU = flowMeal?.let { a -> a.preset.carbsG / oapsProfile.carb_ratio }
+                                ?.takeIf { u -> u.isFinite() },
+                            deliveredU = announcedDeliveredU,
+                            isfMgdl = oapsProfile.variable_sens,
+                            iobU = iobNowU,
+                            maxBurstU = oapsProfile.boost_bolus,
+                            iobRoomU = oapsProfile.max_iob - iobNowU,
+                            maxSmbU = oapsProfile.current_basal * oapsProfile.maxSMBBasalMinutes / 60.0,
+                            enteredCarbsG = enteredCarbsG,
+                            presetRemainingU = mealPlan?.remainingU,
+                        )
+                    )
+                )
+                // Manual boluses (calculator, bolus dialog) of the last 3 hours. No SMB, no priming.
+                val manualBoluses = runCatching {
+                    persistenceLayer
+                        .getBolusesFromTimeToTime(now - SimpleManualBolus.WINDOW_MS, now, true)
+                        .filter { b -> b.type == BS.Type.NORMAL }
+                        .map { b -> b.timestamp to b.amount }
+                }.getOrDefault(emptyList())
+                it.reason.append(simpleShadow.bolusTag(now, glucoseStatus.glucose, glucoseStatus.delta, manualBoluses))
+                // User context (sport, ill, stress, alcohol) from Care Portal notes of the last 24 hours.
+                val contextNotes = runCatching {
+                    persistenceLayer.getTherapyEventDataFromTime(now - 24L * 60 * 60_000L, TE.Type.NOTE, true)
+                        .map { te -> te.timestamp to te.note }
+                }.getOrDefault(emptyList())
+                it.reason.append(
+                    simpleShadow.isfTag(
+                        engineIsf = oapsProfile.variable_sens,
+                        activityUPerMin = iobArray.firstOrNull()?.activity,
+                        iobU = iobNowU,
+                        profileIsf = oapsProfile.sens,
+                        circadianFactor = if (enableCircadianIsf) {
+                            determineBasalBoost.getCircadianSensitivity(Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).hour)
+                        } else 1.0,
+                    )
+                )
+                it.reason.append(lastSimpleTddTag)
+                it.reason.append(simpleShadow.contextTag(contextNotes, now, glucoseStatus.glucose, glucoseStatus.delta, iobNowU, simpleExertion))
+                // Sport rule (shadow): the phase is worked out here, the tag is written at the end with the final dose.
+                simpleShadow.sportPhase(contextNotes, now, simpleExertion)
+            }.onFailure { t -> aapsLogger.error(LTag.APS, "Simple shadow invocation failed (swallowed)", t) }
             // KAIROS Twin shadow (2026-07-18): assimilate this cycle's CGM + insulin into the
             // physiological EnKF and log a calibrated 30/60-min forecast + the inferred glucose
             // appearance. READ-ONLY — writes only boostTwin_* telemetry; the delivered dose is
@@ -1826,6 +2029,58 @@ open class OpenAPSBoostPlugin @Inject constructor(
             } else if (v5Active && v5decision != null && !activityResult.boostActive) {
                 it.reason.append("V6 override skipped (Boost inactive) — base SMB ${Round.roundTo(it.units ?: 0.0, 0.001)}U; ")
                 aapsLogger.info(LTag.APS, "V6-ACTIVE override skipped — Boost inactive; base oref1 SMB ${it.units ?: 0.0}U retained")
+            }
+
+            // Simple APS shadow: the engine dose AFTER the V5/V6 override and its caps and gates.
+            // The "simple=" tag above holds the dose BEFORE them, so the two can be compared.
+            // Read only; failure-swallowed.
+            runCatching { it.reason.append(SimpleShadow.finalTag(it.units)) }
+                .onFailure { t -> aapsLogger.error(LTag.APS, "Simple final tag failed (swallowed)", t) }
+            // The numbers of this seam, shared by the shadow tag below and by the ACTIVE Simple layer (plugin "Simple").
+            val simpleBlockedBy = when {
+                !microBolusAllowed -> "SMBOFF"
+                cumulativeCapReached -> "CUMCAP"
+                v5Asleep -> "ASLEEP"
+                !activityResult.boostActive -> "BOOSTOFF"
+                else -> null
+            }
+            val simpleInMeal = v5decision?.mealHypothesis.let { s -> s == MealHypothesis.CONFIRMED || s == MealHypothesis.COMMITTED }
+            val simpleSmbMinutes = if (simpleInMeal) oapsProfile.maxUAMSMBBasalMinutes else oapsProfile.maxSMBBasalMinutes
+            val simpleMaxSmbU = oapsProfile.current_basal * simpleSmbMinutes / 60.0
+            val simpleIobNow = iobArray.firstOrNull()?.iob ?: 0.0
+            // The Simple would-dose after the gates of this seam (R5): blocks, max SMB, IOB headroom.
+            runCatching {
+                it.reason.append(simpleShadow.gatedTag(simpleMaxSmbU, oapsProfile.max_iob - simpleIobNow, simpleBlockedBy, oapsProfile.bolus_increment))
+            }.onFailure { t -> aapsLogger.error(LTag.APS, "Simple gated tag failed (swallowed)", t) }
+            // Sport rule (shadow): what the engine did in a sport phase. Read only.
+            runCatching { it.reason.append(simpleShadow.sportTag(it.units, it.rate, oapsProfile.current_basal)) }
+                .onFailure { t -> aapsLogger.error(LTag.APS, "Simple sport tag failed (swallowed)", t) }
+
+            // ACTIVE Simple layer (design step 6). ONLY when the plugin "Simple" is the active APS (simpleActive = true).
+            // Boost and Boost V6 never reach this block. It scales the engine SMB (0.5x to 1.5x) and adds the preset mini
+            // pre-bolus and burst, inside the rules of SimpleActive: engine blocks stay, no meal IOB headroom, the IOB room
+            // and the cumulative 60-minute SMB cap are kept, and nothing is added after a low. Any failure leaves the engine dose as it is.
+            if (simpleActive) {
+                runCatching {
+                    val engineDose = it.units ?: 0.0
+                    val cumulativeRoom = if (cumulativeSmbCap60Min > 0.0) cumulativeSmbCap60Min - recentSmbVolume60Min else 1.0e9
+                    val lowGuard = inPostRescueWindow || glucoseStatus.glucose < SimplePresetFlow.FLOOR_MGDL
+                    simpleShadow.activeDecision(
+                        engineDoseU = engineDose,
+                        maxSmbU = simpleMaxSmbU,
+                        iobRoomU = oapsProfile.max_iob - simpleIobNow,
+                        cumulativeRoomU = cumulativeRoom,
+                        stepU = oapsProfile.bolus_increment,
+                        blockedBy = simpleBlockedBy,
+                        lowGuard = lowGuard,
+                    )?.let { (decision, tag) ->
+                        if (decision.doseU != engineDose) {
+                            it.units = decision.doseU
+                            aapsLogger.info(LTag.APS, "Simple ACTIVE: SMB $engineDose -> ${decision.doseU} U (scaled ${decision.scaledU}, extra ${decision.extraU}, ${decision.limit})")
+                        }
+                        it.reason.append(tag)
+                    }
+                }.onFailure { t -> aapsLogger.error(LTag.APS, "Simple active dose failed (swallowed - engine dose stays)", t) }
             }
 
             // Post-meal PLATEAU-NUDGE shadow (2026-07-19) — READ-ONLY, delivers NOTHING.

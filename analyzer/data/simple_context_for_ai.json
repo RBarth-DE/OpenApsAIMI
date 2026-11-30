@@ -1,0 +1,164 @@
+{
+ "plugin": "simple",
+ "algorithm_overview": "# Simple APS - context for the AI (hand-written)\n\n## What it is\nSimple is a SHADOW layer on the Boost engine (Boost and Boost V6). It never gives insulin. Each loop cycle it writes tags into the APS\n`reason` text that say what Simple would have done. AAPS uploads that text to Nightscout (devicestatus, `openaps.suggested.reason`).\nSimple has NO settings of its own. The numbers in the parameter list are constants in the code (starting values, not tuned).\nThey are marked OFF-SCREEN: never recommend changing one. Boost settings are not part of this plugin; do not propose Boost keys here.\n\n## How the user controls it (Care Portal notes, written by the dashboard \"Simple\" sheet or by hand)\n- Meal size (these are INSULIN SIZES, not meal names): `simple small|medium|big|pizza [minutes until eating, 0-120]`.\n  Carbs assumed: small 20 g, medium 45 g, big 80 g, pizza 70 g. A preset gives carbs and an absorption shape. The algorithm decides the insulin.\n- Context: `simple sport|work|ill|stress|alcohol [low|medium|high] [minutes]`. One dose factor, never below 0.50 and never above 1.10. Sport (floor 180 mg/dL) and work (floor 150) also have a HOLD: while the glucose is under the floor the would-dose is cut to half. It replaces a hand-set high temp target. The 6th field of `simpleCtx` is the hold flag (shadow only).\n  Sport 0.92/0.85/0.75, alcohol 0.85/0.75/0.65 (lower again at low glucose or IOB over 3 U), ill 0.95-1.05 by glucose, stress 0.98-1.03.\n  A factor under 1.0 is dropped to 1.0 when glucose is above 180 and rising 3 mg/dL per 5 min or more (a context must not hide a real high).\n- Cancel: `simple off`, `simple off meal`, `simple off context`.\n- If the user enters carbs (carb dialog or wizard) the flow is in ENTERED mode: Simple only follows, no mini pre-bolus, no burst, no extra IOB room.\n\n## Tags (per cycle)\n- `simple=p2,...`: Boost meal state, baseline engine dose, UAM multiplier, learned sensitivity multiplier, would-dose, preset and time since the note.\n- `simpleFinal`: the engine dose after override and caps. `simpleGated`: Simple's would-dose after gates and the limit that applied\n  (NONE, MAXSMB, IOB, BLOCKED:why). The other V5 safety gates are not modelled.\n- `simpleFlow`: preset flow stage (NONE, ARMED, CONFIRMED, EXPIRED), mini pre-bolus U, burst U, mode PRESET or ENTERED, extra IOB room.\n- `simpleCtx`: active context, level, minutes left, factor, reverted flag.\n- `simpleBolus`: last manual bolus (not SMB), glucose and trend at that time, lowest glucose since.\n- `simpleIsf`: engine ISF (before circadian), insulin activity, IOB, profile ISF, circadian factor.\n\n## How to read the shadow data\n- Sums are per-cycle dose requests, NOT a delivery log.\n- Simple would-dose above the engine dose is not proof that more insulin was needed.\n- A manual bolus at a falling glucose followed by a low is a pattern worth stating (the user gives meal boluses by hand).\n- The ISF check compares the ISF implied by the real glucose with the ISF the engine used, in falling windows. It is noisy (single windows differ by 0.4 to 3.7\n  times), carbs and basal are not separated. Say \"hint\", not \"proof\".\n- Known observations of this user (Nov 2026): the engine ISF was about 1.5 times lower than the implied ISF in most falling windows; the\n  DeviationSens ratio sat at its upper limit 1.3 in 41% of cycles. These are Boost behaviours, not Simple settings.\n\n## Rules for suggestions\n- Say why, show the data used, make small steps, do not repeat a change that did not help.\n- You may advise on HOW to use the notes (when to announce a meal size, when to enter a context, cancelling a wrong note).\n- You may point out patterns in the data and what to look at next. You may NOT propose a setting change for Simple (there are none).\n- Never give a dose in units for a user to take. Say what the shadow would have done.\n\n## Two ways to run it\n- With **Boost / Boost V6** Simple is a pure shadow. It never changes a dose.\n- With the **plugin \"Simple\"** (the user selects it in the APS list) the engine is the Boost V6 engine plus an ACTIVE layer. At the end of each cycle it\n  scales the engine SMB (never below 0.5 or above 1.5 times the engine dose; an engine dose of 0 stays 0) and adds the preset mini pre-bolus and burst.\n  It respects the engine blocks (SMB off, cumulative cap, asleep, Boost inactive), the max SMB size for raises, the IOB room (no meal headroom) and\n  the cumulative 60-minute SMB cap; it adds nothing after a low (post-rescue window or glucose under 90). Tag `simpleAct=engine,scale,scaled,extra,sent,limit`\n  shows exactly what was sent. The temp basal is the engine's. This mode is experimental and untested on real days.\n",
+ "feature_groups": [
+  {
+   "id": "learner",
+   "name": "Sensitivity learner",
+   "description": "A slow, clamped multiplier (0.8-1.2) learned from the 30-minute prediction error in quiet cycles. Shadow only.",
+   "gate_key": null,
+   "param_count": 9,
+   "key_params": [
+    "SimpleSensLearner.HORIZON_MS",
+    "SimpleSensLearner.MIN_MULTIPLIER",
+    "SimpleSensLearner.MAX_MULTIPLIER",
+    "SimpleSensLearner.ERROR_SCALE_MGDL",
+    "SimpleSensLearner.STEP",
+    "SimpleSensLearner.LEAK",
+    "SimpleSensLearner.MIN_SPACING_MS",
+    "SimpleSensLearner.MAX_LATE_MS"
+   ]
+  },
+  {
+   "id": "uam",
+   "name": "UAM boost",
+   "description": "Bounded dose multiplier from glucose acceleration and plateau time (taken from AutoISF ideas). Shadow only.",
+   "gate_key": null,
+   "param_count": 8,
+   "key_params": [
+    "SimpleUamBoost.ACCEL_WEIGHT",
+    "SimpleUamBoost.BRAKE_WEIGHT",
+    "SimpleUamBoost.DURA_WEIGHT",
+    "SimpleUamBoost.MAX_MULTIPLIER",
+    "SimpleUamBoost.MIN_MULTIPLIER",
+    "SimpleUamBoost.MIN_FIT_CORRELATION",
+    "SimpleUamBoost.MIN_PLATEAU_MINUTES",
+    "SimpleUamBoost.LIFT_ABOVE_TARGET_MGDL"
+   ]
+  },
+  {
+   "id": "meal_plan",
+   "name": "Meal presets",
+   "description": "Care Portal note 'simple small|medium|big|pizza [minutes]'. A preset gives carbs and absorption shape, not insulin.",
+   "gate_key": null,
+   "param_count": 1,
+   "key_params": [
+    "SimpleMealPlan.MAX_OFFSET_MIN"
+   ]
+  },
+  {
+   "id": "preset_flow",
+   "name": "Preset flow v2",
+   "description": "Arm, mini pre-bolus, fast confirm + burst, expiry. In ENTERED mode (carbs entered) it only follows. Shadow only.",
+   "gate_key": null,
+   "param_count": 8,
+   "key_params": [
+    "SimplePresetFlow.FLOOR_MGDL",
+    "SimplePresetFlow.RISE_DELTA",
+    "SimplePresetFlow.ACCEL_MIN",
+    "SimplePresetFlow.PRE_EAT_RISE_MIN",
+    "SimplePresetFlow.MAX_HEADROOM_U",
+    "SimplePresetFlow.BURST_SHARE",
+    "SimplePresetFlow.BURST_WINDOW_MIN",
+    "SimplePresetFlow.EXPIRY_MIN"
+   ]
+  },
+  {
+   "id": "context",
+   "name": "User context",
+   "description": "Care Portal note 'simple sport|ill|stress|alcohol [low|medium|high] [minutes]' gives one bounded dose factor (0.50-1.10).",
+   "gate_key": null,
+   "param_count": 6,
+   "key_params": [
+    "SimpleContext.MIN_FACTOR",
+    "SimpleContext.MAX_FACTOR",
+    "SimpleContext.MAX_DURATION_MIN",
+    "SimpleContext.HIGH_BG_MGDL",
+    "SimpleContext.RISING_DELTA",
+    "SimpleContext.HOLD_SCALE"
+   ]
+  },
+  {
+   "id": "manual_bolus",
+   "name": "Manual bolus watch",
+   "description": "Log helper: manual bolus at a falling glucose and the lowest glucose afterwards.",
+   "gate_key": null,
+   "param_count": 5,
+   "key_params": [
+    "SimpleManualBolus.WINDOW_MS",
+    "SimpleManualBolus.KEEP_MS",
+    "SimpleManualBolus.MIN_UNITS",
+    "SimpleManualBolus.FALLING_DELTA",
+    "SimpleManualBolus.MAX_SAMPLE_AGE_MS"
+   ]
+  },
+  {
+   "id": "gates",
+   "name": "Gates and tags",
+   "description": "Max SMB, IOB room, pump step, and the tags written into the APS reason text.",
+   "gate_key": null,
+   "param_count": 1,
+   "key_params": [
+    "SimpleShadow.QUIET_DELTA"
+   ]
+  },
+  {
+   "id": "announce",
+   "name": "Input sheet notes",
+   "description": "Note text written by the dashboard sheet, and the cancel note 'simple off'.",
+   "gate_key": null,
+   "param_count": 0,
+   "key_params": []
+  }
+ ],
+ "parameter_summaries": {
+  "SimpleActive.MIN_SCALE_OF_ENGINE": "Simple may lower the engine dose to this share.",
+  "SimpleActive.MAX_SCALE_OF_ENGINE": "Simple may raise the engine dose to this share.",
+  "SimpleContext.MIN_FACTOR": "Constant MIN_FACTOR in SimpleContext.",
+  "SimpleContext.MAX_FACTOR": "Constant MAX_FACTOR in SimpleContext.",
+  "SimpleContext.MAX_DURATION_MIN": "Constant MAX_DURATION_MIN in SimpleContext.",
+  "SimpleContext.HIGH_BG_MGDL": "Constant HIGH_BG_MGDL in SimpleContext.",
+  "SimpleContext.RISING_DELTA": "Constant RISING_DELTA in SimpleContext.",
+  "SimpleContext.HOLD_SCALE": "While a hold is on (glucose under the floor of the kind), the would-dose is cut to this share.",
+  "SimpleManualBolus.WINDOW_MS": "Look back this far for a manual bolus.",
+  "SimpleManualBolus.KEEP_MS": "Keep the cycle memory this long.",
+  "SimpleManualBolus.MIN_UNITS": "Smaller boluses are ignored (small corrections).",
+  "SimpleManualBolus.FALLING_DELTA": "A delta (mg/dL per 5 min) at or below this counts as falling.",
+  "SimpleManualBolus.MAX_SAMPLE_AGE_MS": "The cycle sample for the bolus must be at most this old at bolus time.",
+  "SimpleMealPlan.MAX_OFFSET_MIN": "The biggest offset that is read from a note, minutes. A bigger number is ignored (0 is used).",
+  "SimplePresetFlow.FLOOR_MGDL": "The mini pre-bolus keeps glucose above this, mg/dL. Starting value.",
+  "SimplePresetFlow.RISE_DELTA": "A rise of this size per 5 minutes counts as a clear rise. Starting value.",
+  "SimplePresetFlow.ACCEL_MIN": "A rise that speeds up by more than this (short minus long average) counts too. Starting value.",
+  "SimplePresetFlow.PRE_EAT_RISE_MIN": "A rise this many minutes before the meal time still counts (the user may eat early).",
+  "SimplePresetFlow.MAX_HEADROOM_U": "The most extra IOB room a meal can get above the normal limit, U (R1). Starting value.",
+  "SimplePresetFlow.BURST_SHARE": "The burst is this share of the preset insulin. Starting value.",
+  "SimplePresetFlow.BURST_WINDOW_MIN": "The burst is only suggested in this time after the confirm, minutes. Starting value.",
+  "SimplePresetFlow.EXPIRY_MIN": "An armed preset without a rise ends this long after the meal time, minutes. Starting value.",
+  "SimpleSensLearner.HORIZON_MS": "Constant HORIZON_MS in SimpleSensLearner.",
+  "SimpleSensLearner.MIN_MULTIPLIER": "Lowest multiplier. Same range as the V5 sensitivity setting (0.8 to 1.2). Starting value.",
+  "SimpleSensLearner.MAX_MULTIPLIER": "Highest multiplier. Starting value.",
+  "SimpleSensLearner.ERROR_SCALE_MGDL": "An error of this size (mg/dL) or more gives the full step. Starting value.",
+  "SimpleSensLearner.STEP": "The biggest step per sample. At 12 samples per hour the multiplier can move about 0.036 per hour.",
+  "SimpleSensLearner.LEAK": "Each sample keeps this share of the distance to 1.0. Makes old lessons fade. Starting value.",
+  "SimpleSensLearner.MIN_SPACING_MS": "Two predictions must be at least this far apart (one cycle).",
+  "SimpleSensLearner.MAX_LATE_MS": "Samples later than this after the due time are dropped.",
+  "SimpleSensLearner.MAX_PENDING": "Upper size of the waiting list (3 hours of cycles).",
+  "SimpleShadow.QUIET_DELTA": "A cycle is \"flat\" when the glucose changes by no more than this per 5 minutes. Same as the V7 shadow.",
+  "SimpleTddNoBolus.WINDOW_HOURS": "Constant WINDOW_HOURS in SimpleTddNoBolus.",
+  "SimpleTddNoBolus.WEIGHT_4H": "Constant WEIGHT_4H in SimpleTddNoBolus.",
+  "SimpleTddNoBolus.WEIGHT_8TO4H": "Constant WEIGHT_8TO4H in SimpleTddNoBolus.",
+  "SimpleTddNoBolus.LOW_8H_SHARE": "Constant LOW_8H_SHARE in SimpleTddNoBolus.",
+  "SimpleUamBoost.ACCEL_WEIGHT": "Weight of the acceleration factor. Starting value, not tuned.",
+  "SimpleUamBoost.BRAKE_WEIGHT": "Weight of the brake (the rise slows down or the glucose falls faster). Starting value, not tuned.",
+  "SimpleUamBoost.DURA_WEIGHT": "Weight of the plateau factor. Starting value, not tuned.",
+  "SimpleUamBoost.MAX_MULTIPLIER": "Highest multiplier. Starting value, not tuned.",
+  "SimpleUamBoost.MIN_MULTIPLIER": "Lowest multiplier (the brake). Starting value, not tuned.",
+  "SimpleUamBoost.MIN_FIT_CORRELATION": "The parabola fit must be at least this good (r squared). Same limit as AutoISF.",
+  "SimpleUamBoost.MIN_PLATEAU_MINUTES": "A plateau must last at least this long (minutes). Same limit as AutoISF.",
+  "SimpleUamBoost.LIFT_ABOVE_TARGET_MGDL": "A lift needs the glucose to be at least this far above the target (mg/dL)."
+ },
+ "tuning_guidelines": [
+  "Simple has no settings. Do not propose to change a Simple constant.",
+  "Use the shadow data to describe what Simple would have done and to point at patterns (manual bolus at a falling glucose, ISF gap)."
+ ]
+}

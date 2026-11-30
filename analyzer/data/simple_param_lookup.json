@@ -1,0 +1,266 @@
+{
+ "SimpleActive.MIN_SCALE_OF_ENGINE": {
+  "summary": "Simple may lower the engine dose to this share.",
+  "effect_high": "",
+  "effect_low": "",
+  "ui_available": false
+ },
+ "SimpleActive.MAX_SCALE_OF_ENGINE": {
+  "summary": "Simple may raise the engine dose to this share.",
+  "effect_high": "",
+  "effect_low": "",
+  "ui_available": false
+ },
+ "SimpleContext.MIN_FACTOR": {
+  "summary": "Constant MIN_FACTOR in SimpleContext.",
+  "effect_high": "",
+  "effect_low": "",
+  "ui_available": false
+ },
+ "SimpleContext.MAX_FACTOR": {
+  "summary": "Constant MAX_FACTOR in SimpleContext.",
+  "effect_high": "",
+  "effect_low": "",
+  "ui_available": false
+ },
+ "SimpleContext.MAX_DURATION_MIN": {
+  "summary": "Constant MAX_DURATION_MIN in SimpleContext.",
+  "effect_high": "",
+  "effect_low": "",
+  "ui_available": false
+ },
+ "SimpleContext.HIGH_BG_MGDL": {
+  "summary": "Constant HIGH_BG_MGDL in SimpleContext.",
+  "effect_high": "",
+  "effect_low": "",
+  "ui_available": false
+ },
+ "SimpleContext.RISING_DELTA": {
+  "summary": "Constant RISING_DELTA in SimpleContext.",
+  "effect_high": "",
+  "effect_low": "",
+  "ui_available": false
+ },
+ "SimpleContext.HOLD_SCALE": {
+  "summary": "While a hold is on (glucose under the floor of the kind), the would-dose is cut to this share.",
+  "effect_high": "",
+  "effect_low": "",
+  "ui_available": false
+ },
+ "SimpleManualBolus.WINDOW_MS": {
+  "summary": "Look back this far for a manual bolus.",
+  "effect_high": "",
+  "effect_low": "",
+  "ui_available": false
+ },
+ "SimpleManualBolus.KEEP_MS": {
+  "summary": "Keep the cycle memory this long.",
+  "effect_high": "",
+  "effect_low": "",
+  "ui_available": false
+ },
+ "SimpleManualBolus.MIN_UNITS": {
+  "summary": "Smaller boluses are ignored (small corrections).",
+  "effect_high": "",
+  "effect_low": "",
+  "ui_available": false
+ },
+ "SimpleManualBolus.FALLING_DELTA": {
+  "summary": "A delta (mg/dL per 5 min) at or below this counts as falling.",
+  "effect_high": "",
+  "effect_low": "",
+  "ui_available": false
+ },
+ "SimpleManualBolus.MAX_SAMPLE_AGE_MS": {
+  "summary": "The cycle sample for the bolus must be at most this old at bolus time.",
+  "effect_high": "",
+  "effect_low": "",
+  "ui_available": false
+ },
+ "SimpleMealPlan.MAX_OFFSET_MIN": {
+  "summary": "The biggest offset that is read from a note, minutes. A bigger number is ignored (0 is used).",
+  "effect_high": "",
+  "effect_low": "",
+  "ui_available": false
+ },
+ "SimplePresetFlow.FLOOR_MGDL": {
+  "summary": "The mini pre-bolus keeps glucose above this, mg/dL. Starting value.",
+  "effect_high": "",
+  "effect_low": "",
+  "ui_available": false
+ },
+ "SimplePresetFlow.RISE_DELTA": {
+  "summary": "A rise of this size per 5 minutes counts as a clear rise. Starting value.",
+  "effect_high": "",
+  "effect_low": "",
+  "ui_available": false
+ },
+ "SimplePresetFlow.ACCEL_MIN": {
+  "summary": "A rise that speeds up by more than this (short minus long average) counts too. Starting value.",
+  "effect_high": "",
+  "effect_low": "",
+  "ui_available": false
+ },
+ "SimplePresetFlow.PRE_EAT_RISE_MIN": {
+  "summary": "A rise this many minutes before the meal time still counts (the user may eat early).",
+  "effect_high": "",
+  "effect_low": "",
+  "ui_available": false
+ },
+ "SimplePresetFlow.MAX_HEADROOM_U": {
+  "summary": "The most extra IOB room a meal can get above the normal limit, U (R1). Starting value.",
+  "effect_high": "",
+  "effect_low": "",
+  "ui_available": false
+ },
+ "SimplePresetFlow.BURST_SHARE": {
+  "summary": "The burst is this share of the preset insulin. Starting value.",
+  "effect_high": "",
+  "effect_low": "",
+  "ui_available": false
+ },
+ "SimplePresetFlow.BURST_WINDOW_MIN": {
+  "summary": "The burst is only suggested in this time after the confirm, minutes. Starting value.",
+  "effect_high": "",
+  "effect_low": "",
+  "ui_available": false
+ },
+ "SimplePresetFlow.EXPIRY_MIN": {
+  "summary": "An armed preset without a rise ends this long after the meal time, minutes. Starting value.",
+  "effect_high": "",
+  "effect_low": "",
+  "ui_available": false
+ },
+ "SimpleSensLearner.HORIZON_MS": {
+  "summary": "Constant HORIZON_MS in SimpleSensLearner.",
+  "effect_high": "",
+  "effect_low": "",
+  "ui_available": false
+ },
+ "SimpleSensLearner.MIN_MULTIPLIER": {
+  "summary": "Lowest multiplier. Same range as the V5 sensitivity setting (0.8 to 1.2). Starting value.",
+  "effect_high": "",
+  "effect_low": "",
+  "ui_available": false
+ },
+ "SimpleSensLearner.MAX_MULTIPLIER": {
+  "summary": "Highest multiplier. Starting value.",
+  "effect_high": "",
+  "effect_low": "",
+  "ui_available": false
+ },
+ "SimpleSensLearner.ERROR_SCALE_MGDL": {
+  "summary": "An error of this size (mg/dL) or more gives the full step. Starting value.",
+  "effect_high": "",
+  "effect_low": "",
+  "ui_available": false
+ },
+ "SimpleSensLearner.STEP": {
+  "summary": "The biggest step per sample. At 12 samples per hour the multiplier can move about 0.036 per hour.",
+  "effect_high": "",
+  "effect_low": "",
+  "ui_available": false
+ },
+ "SimpleSensLearner.LEAK": {
+  "summary": "Each sample keeps this share of the distance to 1.0. Makes old lessons fade. Starting value.",
+  "effect_high": "",
+  "effect_low": "",
+  "ui_available": false
+ },
+ "SimpleSensLearner.MIN_SPACING_MS": {
+  "summary": "Two predictions must be at least this far apart (one cycle).",
+  "effect_high": "",
+  "effect_low": "",
+  "ui_available": false
+ },
+ "SimpleSensLearner.MAX_LATE_MS": {
+  "summary": "Samples later than this after the due time are dropped.",
+  "effect_high": "",
+  "effect_low": "",
+  "ui_available": false
+ },
+ "SimpleSensLearner.MAX_PENDING": {
+  "summary": "Upper size of the waiting list (3 hours of cycles).",
+  "effect_high": "",
+  "effect_low": "",
+  "ui_available": false
+ },
+ "SimpleShadow.QUIET_DELTA": {
+  "summary": "A cycle is \"flat\" when the glucose changes by no more than this per 5 minutes. Same as the V7 shadow.",
+  "effect_high": "",
+  "effect_low": "",
+  "ui_available": false
+ },
+ "SimpleTddNoBolus.WINDOW_HOURS": {
+  "summary": "Constant WINDOW_HOURS in SimpleTddNoBolus.",
+  "effect_high": "",
+  "effect_low": "",
+  "ui_available": false
+ },
+ "SimpleTddNoBolus.WEIGHT_4H": {
+  "summary": "Constant WEIGHT_4H in SimpleTddNoBolus.",
+  "effect_high": "",
+  "effect_low": "",
+  "ui_available": false
+ },
+ "SimpleTddNoBolus.WEIGHT_8TO4H": {
+  "summary": "Constant WEIGHT_8TO4H in SimpleTddNoBolus.",
+  "effect_high": "",
+  "effect_low": "",
+  "ui_available": false
+ },
+ "SimpleTddNoBolus.LOW_8H_SHARE": {
+  "summary": "Constant LOW_8H_SHARE in SimpleTddNoBolus.",
+  "effect_high": "",
+  "effect_low": "",
+  "ui_available": false
+ },
+ "SimpleUamBoost.ACCEL_WEIGHT": {
+  "summary": "Weight of the acceleration factor. Starting value, not tuned.",
+  "effect_high": "",
+  "effect_low": "",
+  "ui_available": false
+ },
+ "SimpleUamBoost.BRAKE_WEIGHT": {
+  "summary": "Weight of the brake (the rise slows down or the glucose falls faster). Starting value, not tuned.",
+  "effect_high": "",
+  "effect_low": "",
+  "ui_available": false
+ },
+ "SimpleUamBoost.DURA_WEIGHT": {
+  "summary": "Weight of the plateau factor. Starting value, not tuned.",
+  "effect_high": "",
+  "effect_low": "",
+  "ui_available": false
+ },
+ "SimpleUamBoost.MAX_MULTIPLIER": {
+  "summary": "Highest multiplier. Starting value, not tuned.",
+  "effect_high": "",
+  "effect_low": "",
+  "ui_available": false
+ },
+ "SimpleUamBoost.MIN_MULTIPLIER": {
+  "summary": "Lowest multiplier (the brake). Starting value, not tuned.",
+  "effect_high": "",
+  "effect_low": "",
+  "ui_available": false
+ },
+ "SimpleUamBoost.MIN_FIT_CORRELATION": {
+  "summary": "The parabola fit must be at least this good (r squared). Same limit as AutoISF.",
+  "effect_high": "",
+  "effect_low": "",
+  "ui_available": false
+ },
+ "SimpleUamBoost.MIN_PLATEAU_MINUTES": {
+  "summary": "A plateau must last at least this long (minutes). Same limit as AutoISF.",
+  "effect_high": "",
+  "effect_low": "",
+  "ui_available": false
+ },
+ "SimpleUamBoost.LIFT_ABOVE_TARGET_MGDL": {
+  "summary": "A lift needs the glucose to be at least this far above the target (mg/dL).",
+  "effect_high": "",
+  "effect_low": "",
+  "ui_available": false
+ }
+}

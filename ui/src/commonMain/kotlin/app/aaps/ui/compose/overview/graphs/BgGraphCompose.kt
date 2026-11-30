@@ -1132,6 +1132,7 @@ fun BgGraphCompose(
             overviewSmbHits,
             dashboardSmbHits,
             smbTouchRadiusPx,
+            inspect,
         ) {
             if (dashboardSplitActivityToStrip) return@remember null
             val treatmentSmbBoluses = treatmentData.boluses.filter { it.isValid && it.bolusType == BolusType.SMB }
@@ -1142,6 +1143,7 @@ fun BgGraphCompose(
                 minTimestamp = minTimestamp,
                 hitHolders = listOf(overviewSmbHits, dashboardSmbHits),
                 touchRadiusPx = smbTouchRadiusPx,
+                holdController = inspect?.controller,
                 onSmbTap = { smb ->
                     //Log.d("SMB_TAP", "Vico marker matched: ${smb.amountLabel}")
                     selectedSmb = treatmentData.boluses.firstOrNull {
@@ -1242,7 +1244,7 @@ fun BgGraphCompose(
                 guideline = LineComponent(fill = Fill(guidelineColor))
             ),
             decorations = decorations,
-            marker = if (dashboardSmbTapController != null) dashboardSmbTapMarker else inspectMarker,
+            marker = if (dashboardSmbTapController != null && inspectMarker == null) dashboardSmbTapMarker else inspectMarker,
             markerVisibilityListener = inspect?.visibilityListener,
             markerController = dashboardSmbTapController ?: inspect?.controller ?: defaultMarkerController,
             getXStep = { _, _, _ -> 1.0 }
@@ -1383,10 +1385,12 @@ private class DashboardSmbTapMarkerController(
     private val minTimestamp: Long,
     private val hitHolders: List<SmbHitPositionHolder>,
     private val touchRadiusPx: Float,
+    /** The press and hold of the inspect pill (`GraphInspectState.controller`), or null when the graph has none. */
+    private val holdController: CartesianMarkerController?,
     private val onSmbTap: (ChartSmbMarker) -> Unit,
 ) : CartesianMarkerController {
 
-    override val acceptsLongPress: Boolean get() = false
+    override val acceptsLongPress: Boolean get() = holdController?.acceptsLongPress ?: false
 
     // Vico only calls shouldShowMarker after shouldAcceptInteraction returns true for the SAME
     // interaction, and both run on the UI thread during pointer-input handling, so a plain var is
@@ -1397,7 +1401,8 @@ private class DashboardSmbTapMarkerController(
         interaction: Interaction,
         targets: List<CartesianMarker.Target>,
     ): Boolean {
-        if (interaction !is Interaction.Tap) return true
+        // Everything but a tap (press and hold, move, lift, zoom) belongs to the inspect pill when there is one.
+        if (interaction !is Interaction.Tap) return holdController?.shouldAcceptInteraction(interaction, targets) ?: true
         val tapX = interaction.point.x
         val tapY = interaction.point.y
 
@@ -1457,7 +1462,8 @@ private class DashboardSmbTapMarkerController(
     }
 
     override fun shouldShowMarker(interaction: Interaction, targets: List<CartesianMarker.Target>): Boolean =
-        !lastTapWasSmb
+        if (interaction !is Interaction.Tap && holdController != null) holdController.shouldShowMarker(interaction, targets)
+        else !lastTapWasSmb
 
     private fun markerForTimestamp(timestampEpochMs: Long): ChartSmbMarker? {
         smbs.firstOrNull { it.timestampEpochMs == timestampEpochMs }?.let { return it }

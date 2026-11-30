@@ -52,6 +52,7 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
@@ -93,6 +94,7 @@ import app.aaps.core.interfaces.navigation.ElementType
 import app.aaps.core.interfaces.utils.DecimalFormatter
 import app.aaps.core.keys.interfaces.TextRef
 import app.aaps.core.ui.CoreUiStrings
+import app.aaps.core.ui.compose.LocalSimpleAnnounceHost
 import app.aaps.core.ui.compose.AapsTopAppBar
 import app.aaps.core.ui.compose.ExpandableNumberInputRow
 import app.aaps.core.ui.compose.ExpandableRowHeader
@@ -154,6 +156,8 @@ fun WizardDialogScreen(
     var showNoAction by rememberSaveable { mutableStateOf(false) }
     var showRecordOnly by rememberSaveable { mutableStateOf(false) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    var showSimple by rememberSaveable { mutableStateOf(false) }
+    val simpleHost = LocalSimpleAnnounceHost.current
 
     // Settings bottom sheet
     if (showSettings) {
@@ -165,6 +169,9 @@ fun WizardDialogScreen(
             }
         )
     }
+
+    // Simple input sheet (meal size and context). It only writes Care Portal notes.
+    if (showSimple && simpleHost.isAvailable) simpleHost.Sheet { showSimple = false }
 
     // --- Confirmation flow ---
     if (showConfirmation) {
@@ -227,7 +234,8 @@ fun WizardDialogScreen(
         onCalculationExpandToggle = viewModel::toggleCalculationExpanded,
         onNavigateBack = onNavigateBack,
         onConfirmClick = { showConfirmation = true },
-        onSettingsClick = { showSettings = true }
+        onSettingsClick = { showSettings = true },
+        onSimpleClick = if (simpleHost.isAvailable) ({ showSimple = true }) else null
     )
 }
 
@@ -255,7 +263,8 @@ internal fun WizardDialogContent(
     onCalculationExpandToggle: () -> Unit,
     onNavigateBack: () -> Unit,
     onConfirmClick: () -> Unit,
-    onSettingsClick: () -> Unit
+    onSettingsClick: () -> Unit,
+    onSimpleClick: (() -> Unit)? = null
 ) {
     val focusManager = LocalFocusManager.current
 
@@ -273,6 +282,9 @@ internal fun WizardDialogContent(
                         }
                     },
                     actions = {
+                        if (onSimpleClick != null) {
+                            TextButton(onClick = onSimpleClick) { Text(stringResource(CoreUiStrings.simple_btn)) }
+                        }
                         IconButton(onClick = onSettingsClick) {
                             Icon(
                                 imageVector = Icons.Default.Settings,

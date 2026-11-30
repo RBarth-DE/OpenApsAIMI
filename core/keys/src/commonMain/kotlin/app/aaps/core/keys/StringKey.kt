@@ -240,6 +240,7 @@ enum class StringKey(
     ApsBoostVwaTddShadowState( "boost_vwa_tdd_shadow_state", "", title = TextRef.Literal(""), defaultedBySM = true),
     ApsBoostIsfShadowState( "boost_isf_shadow_state", "", title = TextRef.Literal(""), defaultedBySM = true),
     ApsBoostV7ResidualPools( "boost_v7_residual_pools", "", title = TextRef.Literal(""), defaultedBySM = true),
+    ApsSimpleLearnerState( "simple_learner_state", "", title = TextRef.Literal(""), defaultedBySM = true),
     ApsBoostV5State( "boost_v5_state", "", title = TextRef.Literal(""), defaultedBySM = true),
     ApsBoostNightModeEnd( "boost_night_mode_end", "07:00", title = TextRef.Literal(""), defaultedBySM = true),
     ApsBoostNightModeStart( "boost_night_mode_start", "22:00", title = TextRef.Literal(""), defaultedBySM = true),
