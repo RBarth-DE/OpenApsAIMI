@@ -103,6 +103,23 @@ object MealTimeLearner {
         return History(newEvents)
     }
 
+    /**
+     * [h] without the events whose local time is inside the night window from [nightStartMin] to
+     * [nightEndMin] (minutes of the day, the window may cross midnight, equal values mean no window).
+     * Returns [h] itself when nothing is dropped.
+     */
+    fun withoutNightEvents(h: History, nightStartMin: Int, nightEndMin: Int, localOffsetMs: Long): History {
+        val kept = h.events.filterNot {
+            val minute = SleepHistoryTracker.msToMinOfDay(it, localOffsetMs)
+            when {
+                nightStartMin == nightEndMin -> false
+                nightStartMin < nightEndMin -> minute >= nightStartMin && minute < nightEndMin
+                else -> minute >= nightStartMin || minute < nightEndMin
+            }
+        }
+        return if (kept.size == h.events.size) h else History(kept.toMutableList())
+    }
+
     /** Smaller of clockwise / anticlockwise distance between two minute-of-day values. */
     private fun circularDistance(a: Int, b: Int): Int {
         val d = abs(a - b)

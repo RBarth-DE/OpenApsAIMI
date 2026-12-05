@@ -180,6 +180,21 @@ open class OpenAPSBoostPlugin @Inject constructor(
         /** Pre-meal target is off for 60 min after a BG below this value. */
         private const val PRE_MEAL_RECENT_LOW_MGDL = 70.0
 
+        /** Why the lowered pre-meal target must not apply at this time of the night, or null when it may. */
+        internal fun preMealNightBlock(inNightWindow: Boolean, sleepState: SleepStateDetector.SleepState): String? = when {
+            inNightWindow -> "night window"
+            sleepState != SleepStateDetector.SleepState.AWAKE -> "asleep"
+            else -> null
+        }
+
+        /**
+         * The meal-time learner records a session only when it starts outside the configured night window with
+         * the detector AWAKE. Night sessions are mostly rises without a meal, and a learned night "meal" lowers
+         * the target while the user sleeps.
+         */
+        internal fun mealSessionRecordable(inNightWindow: Boolean, sleepState: SleepStateDetector.SleepState): Boolean =
+            preMealNightBlock(inNightWindow, sleepState) == null
+
         /**
          * Picks the sensitivity ratio that scales basal / targets / CR in determine_basal.
          * TDD-DynISF and traditional oref autosens are alternative adaptation mechanisms — never both:
@@ -1389,12 +1404,35 @@ open class OpenAPSBoostPlugin @Inject constructor(
         var v6MaxBg = activityResult.maxBg
         var v6TargetBg = activityResult.targetBg
         var v6PreMealReason: String? = null
+        // The configured night window as a clock fact. It is read even when night mode is off.
+        val preMealNightStartMs = parseTimeToMillisOrDefault(preferences.getBoostDosing(StringKey.ApsBoostNightModeStart), "22:00")
+        val preMealNightEndMs = parseTimeToMillisOrDefault(preferences.getBoostDosing(StringKey.ApsBoostNightModeEnd), "07:00")
+        val preMealMidnight = now - MidnightTime.millisFromMidnight(now, SystemTimeZone.current())
+        val inPreMealNightWindow =
+            NightWindow.contains(now, preMealMidnight + preMealNightStartMs, preMealMidnight + preMealNightEndMs)
         run {
             val nowLocal = java.time.LocalTime.now()
             val nowMin = nowLocal.hour * 60 + nowLocal.minute
             val offsetMs = java.time.ZoneId.systemDefault().rules.getOffset(java.time.Instant.now()).totalSeconds * 1000L
             val leadMaxMin = preferences.getBoostDosing(DoubleKey.ApsBoostV6PreMealLeadMin).toInt()
+            // Drop stored meal times inside the night window. They were recorded before the learner was gated,
+            // and enough of them move the lowered target into the night. Saved only when something was dropped.
+            val filtered = MealTimeLearner.withoutNightEvents(
+                mealTimeHistoryCached,
+                (preMealNightStartMs / 60_000L).toInt(),
+                (preMealNightEndMs / 60_000L).toInt(),
+                offsetMs
+            )
+            if (filtered.events.size != mealTimeHistoryCached.events.size) {
+                aapsLogger.info(LTag.APS, "V6 meal-time learner: dropped ${mealTimeHistoryCached.events.size - filtered.events.size} learned sessions inside the night window")
+                mealTimeHistoryCached = filtered
+                preferences.put(StringKey.ApsBoostMealTimeHistory, filtered.serialize())
+            }
             val hit = MealTimeLearner.preMealWindow(mealTimeHistoryCached, nowMin, offsetMs, leadMaxMin) ?: return@run
+            preMealNightBlock(inPreMealNightWindow, sleepStateCached.state)?.let { why ->
+                v6PreMealReason = "V6 pre-meal SUPPRESSED ($why); "
+                return@run
+            }
             val exerciseNow = activityResult.activityState in setOf("ACTIVE", "VIGOROUS_AEROBIC", "MODERATE_AEROBIC", "LIGHT_AEROBIC", "RESISTANCE", "STRESS")
             val inRecovery = postExerciseRecoveryEnabled && now < recoveryWindowEnd
             if (exerciseNow || inRecovery) {
@@ -2179,7 +2217,10 @@ open class OpenAPSBoostPlugin @Inject constructor(
             v6PreMealReason?.let { r -> it.reason.append(r) }
             // V6 meal-time learner: record a FRESH CONFIRMED commit (the event V5 treats as a meal)
             // so the pre-meal window learns this user's habitual meal times. Persist only on change.
-            if (v5decision != null && v5decision.mealHypothesis == MealHypothesis.CONFIRMED && v5decision.mealHypothesisAge == 0) {
+            // Only sessions that start outside the night window with the detector AWAKE are learned.
+            if (v5decision != null && v5decision.mealHypothesis == MealHypothesis.CONFIRMED && v5decision.mealHypothesisAge == 0 &&
+                mealSessionRecordable(inPreMealNightWindow, sleepStateCached.state)
+            ) {
                 mealTimeHistoryCached = MealTimeLearner.record(mealTimeHistoryCached, now)
                 preferences.put(StringKey.ApsBoostMealTimeHistory, mealTimeHistoryCached.serialize())
                 aapsLogger.debug(LTag.APS, "V6 meal-time learner: recorded CONFIRMED @ ${dateUtil.dateAndTimeString(now)} (${mealTimeHistoryCached.events.size} events)")
