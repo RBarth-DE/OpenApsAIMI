@@ -768,6 +768,7 @@ Options:
 - Recommendation: A, then B when step 6 starts.
 - Decision of the user (2026-11-05): A is NOT needed now. Nothing is committed until the work is finished, so no other user runs this code before then.
   A must be built BEFORE the first commit (default OFF for other users). It is a pre-commit item, not a to-do for now. B waits for step 6.
+- 2026-12-03: A is built (setting `simple_shadow_enabled`, default OFF). The Simple plugin runs without it. Not tried on a device yet.
 
 ## 25. First day with the sheet, the context tag and the ISF tag (2026-11-05 evening, 11-06 morning)
 

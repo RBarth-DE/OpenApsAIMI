@@ -347,6 +347,7 @@ enum class BooleanKey(
     ApsBoostNightModeDisableWithCob( "boost_night_mode_disable_with_cob", false, title = TextRef.Literal(""), summary = KeysStrings.pref_summary_boost_night_disable_cob, defaultedBySM = true),
     ApsBoostNightModeEnabled( "boost_night_mode_enabled", false, title = TextRef.Literal(""), summary = KeysStrings.pref_summary_boost_night_mode, defaultedBySM = true),
     ApsBoostAllowAllBgSources( "boost_allow_all_bg_sources", true, title = TextRef.Literal(""), summary = KeysStrings.pref_summary_boost_allow_all_bg_sources, defaultedBySM = true),
+    ApsSimpleShadow( "simple_shadow_enabled", false, title = KeysStrings.simple_shadow_title, summary = KeysStrings.pref_summary_simple_shadow, defaultedBySM = true),
     ApsBoostAdjustSensitivity( "boost_adjust_sensitivity", false, title = KeysStrings.boost_adjust_sensitivity_title, summary = KeysStrings.pref_summary_boost_adjust_sensitivity, defaultedBySM = true),
     ApsBoostUseTdd( "boost_use_tdd", false, title = KeysStrings.boost_use_tdd_title, summary = KeysStrings.pref_summary_boost_use_tdd, defaultedBySM = true),
     ApsBoostAllowWithHighTt( "enableBoost_with_high_temptarget", false, title = TextRef.Literal(""), summary = KeysStrings.pref_summary_boost_allow_high_tt, defaultedBySM = true),

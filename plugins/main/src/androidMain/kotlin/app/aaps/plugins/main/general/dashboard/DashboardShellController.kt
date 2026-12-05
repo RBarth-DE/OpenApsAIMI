@@ -1498,7 +1498,7 @@ internal class DashboardShellController(
 
             // The Simple shadow runs inside the shared Boost engine (Boost and Boost V6), so the tile shows only for those.
             override val simple: SimpleAnnounceActions?
-                get() = if (isSimpleShadowHost(activePlugin.activeAPS)) simpleAnnounceActions else null
+                get() = if (isSimpleShadowHost(activePlugin.activeAPS, preferences.get(BooleanKey.ApsSimpleShadow))) simpleAnnounceActions else null
         }
 
     private val simpleAnnounceActions: SimpleAnnounceActions by lazy {

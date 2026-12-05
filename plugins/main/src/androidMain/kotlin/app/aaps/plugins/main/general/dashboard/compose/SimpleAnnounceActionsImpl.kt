@@ -1,5 +1,7 @@
 package app.aaps.plugins.main.general.dashboard.compose
 
+import app.aaps.core.keys.BooleanKey
+import app.aaps.core.keys.interfaces.Preferences
 import app.aaps.core.data.model.GlucoseUnit
 import app.aaps.core.data.model.TE
 import app.aaps.core.interfaces.db.PersistenceLayer
@@ -54,7 +56,8 @@ class SimpleAnnounceActionsImpl(
  * True when the active APS runs the shared Boost engine, where the Simple shadow lives:
  * the original "Boost" plugin, the "Boost V6" plugin (`OpenAPSBoostV5Plugin`) and the "Simple" plugin, which all call the same engine.
  */
-fun isSimpleShadowHost(aps: APS?): Boolean = aps is OpenAPSBoostPlugin || aps is OpenAPSBoostV5Plugin || aps is OpenAPSSimplePlugin
+fun isSimpleShadowHost(aps: APS?, shadowEnabled: Boolean): Boolean =
+    aps is OpenAPSSimplePlugin || (shadowEnabled && (aps is OpenAPSBoostPlugin || aps is OpenAPSBoostV5Plugin))
 
 /**
  * The host for shared screens (overview tiles, bolus wizard). Available while an APS with the Boost engine is active
@@ -63,10 +66,11 @@ fun isSimpleShadowHost(aps: APS?): Boolean = aps is OpenAPSBoostPlugin || aps is
 class SimpleAnnounceHostImpl(
     private val activePlugin: ActivePlugin,
     private val actions: SimpleAnnounceActions,
+    private val preferences: Preferences,
 ) : SimpleAnnounceHost {
 
     override val isAvailable: Boolean
-        get() = isSimpleShadowHost(activePlugin.activeAPS)
+        get() = isSimpleShadowHost(activePlugin.activeAPS, preferences.get(BooleanKey.ApsSimpleShadow))
 
     @Composable
     override fun Sheet(onDismiss: () -> Unit) = DashboardSimpleSheet(actions = actions, onDismiss = onDismiss)

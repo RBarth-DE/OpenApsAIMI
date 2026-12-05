@@ -442,7 +442,7 @@ class ComposeMainActivity : MetroAppCompatActivity() {
         // Read here so the prompt lambdas below can capture it; the shared host no longer takes one.
         val activity = LocalActivity.current as? FragmentActivity
         val simpleAnnounceHost = remember {
-            SimpleAnnounceHostImpl(activePlugin, SimpleAnnounceActionsImpl(persistenceLayer, dateUtil))
+            SimpleAnnounceHostImpl(activePlugin, SimpleAnnounceActionsImpl(persistenceLayer, dateUtil), preferences)
         }
         CompositionLocalProvider(
             // Lets the shared screens open this app's activities (Advisor / Meal / Context tiles).

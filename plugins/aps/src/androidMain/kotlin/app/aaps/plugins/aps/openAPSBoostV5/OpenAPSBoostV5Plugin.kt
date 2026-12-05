@@ -143,6 +143,7 @@ open class OpenAPSBoostV5Plugin @Inject constructor(
             BooleanKey.ApsBoostV5AggressiveEarlyConfirm,
             BooleanKey.ApsBoostV5ComposedFloorActive,
             BooleanKey.ApsBoostV5VelocityBudgetActive,
+            BooleanKey.ApsSimpleShadow,
             DoubleKey.ApsBoostV5ConfirmedCapU,
             DoubleKey.ApsBoostV5CommittedCapU,
             DoubleKey.ApsBoostV5PrimerCapU,

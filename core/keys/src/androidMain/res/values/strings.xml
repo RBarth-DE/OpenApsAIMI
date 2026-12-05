@@ -964,4 +964,6 @@
     <string name="boost_dynisf_velocity_title">BG impact on ISF (%)</string>
     <string name="aimi_auditor_enabled_title">Enable AI Decision Auditor</string>
     <string name="aimi_auditor_min_confidence_title">Minimum Confidence (%)</string>
+    <string name="simple_shadow_title">Simple shadow</string>
+    <string name="pref_summary_simple_shadow">Log what the Simple algorithm would do and show the Simple button. It never changes a dose.</string>
 </resources>

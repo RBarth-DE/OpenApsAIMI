@@ -910,6 +910,7 @@ show_treatment_button|BooleanKey|true
 show_wizard_button|BooleanKey|true
 simple_learner_state|StringKey|true
 simple_mode|BooleanKey|true
+simple_shadow_enabled|BooleanKey|true
 site_rotation_manage_cgm|BooleanKey|true
 site_rotation_manage_pump|BooleanKey|true
 site_rotation_user_profile|IntKey|true

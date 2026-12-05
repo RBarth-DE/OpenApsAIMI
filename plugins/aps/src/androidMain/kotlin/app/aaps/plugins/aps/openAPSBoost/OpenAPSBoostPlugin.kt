@@ -343,6 +343,10 @@ open class OpenAPSBoostPlugin @Inject constructor(
         )
     }
 
+    /** True when the Simple shadow is wanted: the "Simple" plugin is selected, or its setting is on. */
+    private fun simpleOn(): Boolean =
+        preferences.get(BooleanKey.ApsSimpleShadow) || runCatching { simplePlugin().isEnabled() }.getOrDefault(false)
+
     // KAIROS Twin — physiological EnKF forecaster, held in memory across cycles (re-converges in
     // ~30 min after a restart; fail-safe). READ-ONLY telemetry; never touches the dose path. Uses the
     // validated default per-person parameters. (2026-07-18)
@@ -414,6 +418,7 @@ open class OpenAPSBoostPlugin @Inject constructor(
             BooleanKey.ApsBoostNightModeEnabled,
             BooleanKey.ApsBoostPostExerciseRecoveryEnabled,
             BooleanKey.ApsBoostActivityShadowEnabled,
+            BooleanKey.ApsSimpleShadow,
             DoubleKey.ApsBoostSleepInHours,
             IntKey.ApsBoostSleepInSteps,
             DoubleKey.ApsBoostInactivityPct,
@@ -572,7 +577,7 @@ open class OpenAPSBoostPlugin @Inject constructor(
                     }
 
                     // Simple shadow: the same ISF if the 4 h and 8 h terms did not count boluses. Read only.
-                    runCatching {
+                    if (simpleOn()) runCatching {
                         lastSimpleTddTag = SimpleTddNoBolus.tag(
                             SimpleTddNoBolus.Inputs(
                                 tdd7D = tdd7D, bolus7D = tdd7DData?.bolusAmount ?: Double.NaN, tdd1D = tdd1D,
@@ -1359,7 +1364,9 @@ open class OpenAPSBoostPlugin @Inject constructor(
         // Real exertion for the Simple context hold: average heart rate of the last minutes against the user's own
         // resting and max pulse (Boost HR settings). It does not need Boost to be on (a high temp target turns it off).
         // The step counters were all 0 on the user's sport days, so steps are only a second signal. No data: false.
-        val hrExertion: Boolean = try {
+        // Off switch: with no Simple plugin and no "Simple shadow" setting, nothing below is read or written for Simple.
+        val simpleRuns = simpleActive || simpleOn()
+        val hrExertion: Boolean = simpleRuns && try {
             val avgHr = HrActivityCalculator.averageHrInWindow(
                 persistenceLayer.getHeartRatesFromTime(now - SimpleContext.EXERTION_WINDOW_MIN * 60_000L),
                 now, SimpleContext.EXERTION_WINDOW_MIN
@@ -1709,7 +1716,7 @@ open class OpenAPSBoostPlugin @Inject constructor(
             // Simple APS shadow (shell). Read-only: it gets plain values, never `it` (the RT), and
             // only a "simple=...;" tag is appended to the reason text. See docs/SIMPLE_APS_DESIGN.md.
             // Placed before the V6 override seam, so `it.units` is still the Boost would-dose.
-            runCatching {
+            if (simpleRuns) runCatching {
                 // Acceleration and plateau come from the AutoISF glucose status. Null if it has no
                 // fresh data, then the UAM part stays neutral.
                 val autoIsfStatus = glucoseStatusCalculatorAutoIsf.getGlucoseStatusData(allowOldData = false)
@@ -2035,7 +2042,7 @@ open class OpenAPSBoostPlugin @Inject constructor(
             // Simple APS shadow: the engine dose AFTER the V5/V6 override and its caps and gates.
             // The "simple=" tag above holds the dose BEFORE them, so the two can be compared.
             // Read only; failure-swallowed.
-            runCatching { it.reason.append(SimpleShadow.finalTag(it.units)) }
+            if (simpleRuns) runCatching { it.reason.append(SimpleShadow.finalTag(it.units)) }
                 .onFailure { t -> aapsLogger.error(LTag.APS, "Simple final tag failed (swallowed)", t) }
             // The numbers of this seam, shared by the shadow tag below and by the ACTIVE Simple layer (plugin "Simple").
             val simpleBlockedBy = when {
@@ -2050,11 +2057,11 @@ open class OpenAPSBoostPlugin @Inject constructor(
             val simpleMaxSmbU = oapsProfile.current_basal * simpleSmbMinutes / 60.0
             val simpleIobNow = iobArray.firstOrNull()?.iob ?: 0.0
             // The Simple would-dose after the gates of this seam (R5): blocks, max SMB, IOB headroom.
-            runCatching {
+            if (simpleRuns) runCatching {
                 it.reason.append(simpleShadow.gatedTag(simpleMaxSmbU, oapsProfile.max_iob - simpleIobNow, simpleBlockedBy, oapsProfile.bolus_increment))
             }.onFailure { t -> aapsLogger.error(LTag.APS, "Simple gated tag failed (swallowed)", t) }
             // Sport rule (shadow): what the engine did in a sport phase. Read only.
-            runCatching { it.reason.append(simpleShadow.sportTag(it.units, it.rate, oapsProfile.current_basal)) }
+            if (simpleRuns) runCatching { it.reason.append(simpleShadow.sportTag(it.units, it.rate, oapsProfile.current_basal)) }
                 .onFailure { t -> aapsLogger.error(LTag.APS, "Simple sport tag failed (swallowed)", t) }
 
             // ACTIVE Simple layer (design step 6). ONLY when the plugin "Simple" is the active APS (simpleActive = true).
