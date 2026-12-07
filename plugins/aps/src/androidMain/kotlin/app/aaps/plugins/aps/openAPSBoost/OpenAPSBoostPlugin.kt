@@ -195,6 +195,33 @@ open class OpenAPSBoostPlugin @Inject constructor(
         internal fun mealSessionRecordable(inNightWindow: Boolean, sleepState: SleepStateDetector.SleepState): Boolean =
             preMealNightBlock(inNightWindow, sleepState) == null
 
+        /** At night, SMB insulin is limited to this many units in any 60 minutes. */
+        internal const val NIGHT_SMB_CAP_60MIN_U = 1.0
+
+        /** Above this BG (mg/dL) the night limit is off, so a real night high can still be corrected. */
+        internal const val NIGHT_SMB_LIMIT_MAX_BG_MGDL = 250.0
+
+        /**
+         * The SMB size allowed at night. A small rise after a fast fall can look like a meal, and the engine then
+         * gives several SMBs in a few minutes while the user sleeps (about 2 U in 20 min on 2026-12-07, BG 140,
+         * low of 69 two hours later). The limit counts SMB units already given in the last 60 minutes.
+         * It is a limit only: it never raises a dose. The result is rounded down to [increment].
+         */
+        internal fun nightSmbLimited(
+            units: Double,
+            inNight: Boolean,
+            bgMgdl: Double,
+            smbLast60MinU: Double,
+            increment: Double
+        ): Double {
+            if (!inNight || units <= 0.0 || bgMgdl > NIGHT_SMB_LIMIT_MAX_BG_MGDL) return units
+            val room = (NIGHT_SMB_CAP_60MIN_U - smbLast60MinU).coerceAtLeast(0.0)
+            if (units <= room) return units
+            if (increment <= 0.0) return room
+            // The small epsilon keeps 0.3 / 0.05 from rounding down to 5 steps instead of 6.
+            return floor(room / increment + 1.0e-9) * increment
+        }
+
         /**
          * Picks the sensitivity ratio that scales basal / targets / CR in determine_basal.
          * TDD-DynISF and traditional oref autosens are alternative adaptation mechanisms — never both:
@@ -2075,6 +2102,18 @@ open class OpenAPSBoostPlugin @Inject constructor(
             } else if (v5Active && v5decision != null && !activityResult.boostActive) {
                 it.reason.append("V6 override skipped (Boost inactive) — base SMB ${Round.roundTo(it.units ?: 0.0, 0.001)}U; ")
                 aapsLogger.info(LTag.APS, "V6-ACTIVE override skipped — Boost inactive; base oref1 SMB ${it.units ?: 0.0}U retained")
+            }
+
+            // Night SMB limit: applies to the final dose, whichever branch above produced it.
+            run {
+                val proposedU = it.units ?: return@run
+                val inNight = preMealNightBlock(inPreMealNightWindow, sleepStateCached.state) != null
+                val limitedU = nightSmbLimited(proposedU, inNight, glucoseStatus.glucose, recentSmbVolume60Min, oapsProfile.bolus_increment)
+                if (limitedU < proposedU) {
+                    it.units = limitedU
+                    it.reason.append("night SMB limit ${Round.roundTo(proposedU, 0.001)}U→${Round.roundTo(limitedU, 0.001)}U (${Round.roundTo(recentSmbVolume60Min, 0.01)}U in 60 min, cap ${NIGHT_SMB_CAP_60MIN_U}U); ")
+                    aapsLogger.info(LTag.APS, "Night SMB limit: $proposedU U -> $limitedU U (last 60 min: $recentSmbVolume60Min U)")
+                }
             }
 
             // Simple APS shadow: the engine dose AFTER the V5/V6 override and its caps and gates.
