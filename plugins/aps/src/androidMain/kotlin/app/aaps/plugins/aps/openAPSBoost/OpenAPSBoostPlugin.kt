@@ -195,6 +195,16 @@ open class OpenAPSBoostPlugin @Inject constructor(
         internal fun mealSessionRecordable(inNightWindow: Boolean, sleepState: SleepStateDetector.SleepState): Boolean =
             preMealNightBlock(inNightWindow, sleepState) == null
 
+        private val PRE_MEAL_EXERCISE_STATES = setOf("ACTIVE", "VIGOROUS_AEROBIC", "MODERATE_AEROBIC", "LIGHT_AEROBIC", "RESISTANCE", "STRESS")
+
+        /**
+         * True when the lowered pre-meal target must not apply because the user is exercising. The step-based state
+         * alone is not enough: on 2026-12-08 a table tennis match gave 480-528 steps per 15 min, which is neither
+         * "active" nor "inactive", so the state was "normal" at HR zone 3-4 and the target fell from 155 to 80.
+         */
+        internal fun exerciseForPreMeal(activityState: String, hrElevated: Boolean): Boolean =
+            hrElevated || activityState in PRE_MEAL_EXERCISE_STATES
+
         /** At night, SMB insulin is limited to this many units in any 60 minutes. */
         internal const val NIGHT_SMB_CAP_60MIN_U = 1.0
 
@@ -736,7 +746,10 @@ open class OpenAPSBoostPlugin @Inject constructor(
         val sleepInActive: Boolean = false,
         // Which step feeds are live this cycle (F1, 2026-07-07): "phone+wear" | "phone" | "wear" |
         // "none" — written to RT.boostSteps_feed every cycle so a dark feed is visible in NS.
-        val stepsFeed: String = "none"
+        val stepsFeed: String = "none",
+        // True when HR integration is on and the HR zone is 3 or higher. It is read from the HR data, not from
+        // the step counts, so it stays true when two runs see different steps (2026-12-09).
+        val hrElevated: Boolean = false
     )
 
     private suspend fun calculateBoostActivity(
@@ -857,6 +870,7 @@ open class OpenAPSBoostPlugin @Inject constructor(
         var activityTargetBg = targetBg
         var currentProfileSwitch = profilePercent
         var activityState = "none"
+        var hrElevated = false
 
         if (boostActive) {
             val activityBgTarget = 150.0
@@ -887,6 +901,7 @@ open class OpenAPSBoostPlugin @Inject constructor(
             if (hrClassification != null) {
                 debug.append("\nHR: ${hrClassification.debugInfo}")
             }
+            hrElevated = HrActivityCalculator.inactivitySuppressedByElevatedHr(hrClassification)
 
             if (isActive) {
                 // Step-only path detected activity; use HR to refine classification
@@ -1049,7 +1064,8 @@ open class OpenAPSBoostPlugin @Inject constructor(
             activityState = activityState,
             debugReason = debug.toString(),
             sleepInActive = sleepInActive,
-            stepsFeed = stepFeed.label
+            stepsFeed = stepFeed.label,
+            hrElevated = hrElevated
         )
     }
 
@@ -1460,7 +1476,7 @@ open class OpenAPSBoostPlugin @Inject constructor(
                 v6PreMealReason = "V6 pre-meal SUPPRESSED ($why); "
                 return@run
             }
-            val exerciseNow = activityResult.activityState in setOf("ACTIVE", "VIGOROUS_AEROBIC", "MODERATE_AEROBIC", "LIGHT_AEROBIC", "RESISTANCE", "STRESS")
+            val exerciseNow = exerciseForPreMeal(activityResult.activityState, activityResult.hrElevated)
             val inRecovery = postExerciseRecoveryEnabled && now < recoveryWindowEnd
             if (exerciseNow || inRecovery) {
                 v6PreMealReason = "V6 pre-meal SUPPRESSED (${if (exerciseNow) "exercise" else "recovery"}); "
