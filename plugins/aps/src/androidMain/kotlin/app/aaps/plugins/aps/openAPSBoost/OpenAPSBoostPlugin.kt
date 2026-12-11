@@ -205,6 +205,42 @@ open class OpenAPSBoostPlugin @Inject constructor(
         internal fun exerciseForPreMeal(activityState: String, hrElevated: Boolean): Boolean =
             hrElevated || activityState in PRE_MEAL_EXERCISE_STATES
 
+        /** The lowered pre-meal target is off for this long after carbs or a manual bolus. */
+        internal const val PRE_MEAL_RECENT_MEAL_MS = 3 * 60 * 60_000L
+
+        /** The lowered pre-meal target is off while insulin on board is above this (units). */
+        internal const val PRE_MEAL_MAX_IOB_U = 2.0
+
+        /** The lowered pre-meal target is off below this BG (mg/dL). */
+        internal const val PRE_MEAL_MIN_BG_MGDL = 100.0
+
+        /** A predicted BG older than this is not used. */
+        internal const val PRE_MEAL_PREDICTION_MAX_AGE_MS = 15 * 60_000L
+
+        /** The lowered pre-meal target is off above this BG (mg/dL). A high BG does not need a lower target. */
+        internal const val PRE_MEAL_MAX_BG_MGDL = 180.0
+
+        /**
+         * Why the lowered pre-meal target must not apply, or null when it may. On 2026-12-09 it fired at 07:54 and
+         * 09:30 after a 25 g breakfast with a 2.9 U bolus at 06:54, held the target at 80 for two hours, IOB reached
+         * 8.7 U and BG fell to 50 at 12:09.
+         */
+        internal fun preMealStateBlock(
+            recentMeal: Boolean,
+            cobG: Double,
+            iobU: Double,
+            bgMgdl: Double,
+            predictedBgMgdl: Double?,
+            normalTargetMgdl: Double
+        ): String? = when {
+            recentMeal || cobG > 0.0 -> "recent meal"
+            iobU > PRE_MEAL_MAX_IOB_U -> "IOB ${Round.roundTo(iobU, 0.1)}U"
+            bgMgdl > PRE_MEAL_MAX_BG_MGDL -> "high BG ${bgMgdl.toInt()}"
+            bgMgdl < PRE_MEAL_MIN_BG_MGDL -> "low BG ${bgMgdl.toInt()}"
+            predictedBgMgdl != null && predictedBgMgdl < normalTargetMgdl -> "predicted BG ${predictedBgMgdl.toInt()}"
+            else -> null
+        }
+
         /** At night, SMB insulin is limited to this many units in any 60 minutes. */
         internal const val NIGHT_SMB_CAP_60MIN_U = 1.0
 
@@ -298,6 +334,9 @@ open class OpenAPSBoostPlugin @Inject constructor(
     override var lastAPSRun: Long = 0
     override val algorithm = APSResult.Algorithm.BOOST
     override var lastAPSResult: APSResult? = null
+
+    /** Time and predicted BG (mg/dL) of the last run. lastAPSResult is cleared at the start of a run. */
+    @Volatile private var lastPrediction: Pair<Long, Double>? = null
 
     // ---- Calibration SMB block ----
     private val disposable = CompositeDisposable()
@@ -1494,6 +1533,20 @@ open class OpenAPSBoostPlugin @Inject constructor(
                 v6PreMealReason = "V6 pre-meal SUPPRESSED (recent low ${recentLowBG.toInt()}); "
                 return@run
             }
+            // Carbs or a manual bolus in the last 3 h, or COB above 0, means the meal is already covered.
+            // A failed query counts as a recent meal, so the target is not lowered on a doubt.
+            val mealSince = now - PRE_MEAL_RECENT_MEAL_MS
+            val recentMeal = runCatching {
+                persistenceLayer.getCarbsFromTimeNotExpanded(mealSince, true).any { ca -> ca.isValid && ca.amount > 0.0 } ||
+                    persistenceLayer.getBolusesFromTimeToTime(mealSince, now, true).any { b -> b.isValid && b.type == BS.Type.NORMAL }
+            }.getOrDefault(true)
+            val predictedBg = lastPrediction?.takeIf { p -> now - p.first <= PRE_MEAL_PREDICTION_MAX_AGE_MS }?.second
+            preMealStateBlock(
+                recentMeal, mealData.mealCOB, iobArray.firstOrNull()?.iob ?: 0.0, glucoseStatus.glucose, predictedBg, v6TargetBg
+            )?.let { why ->
+                v6PreMealReason = "V6 pre-meal SUPPRESSED ($why); "
+                return@run
+            }
             val preMealTarget = preferences.getBoostDosing(DoubleKey.ApsBoostV6PreMealTargetMgdl)
             val mealClock = formatClockMin(hit.mode.centreMin)
             v6PreMealReason = if (preferences.getBoostDosing(BooleanKey.ApsBoostV6PreMealTarget)) {
@@ -2625,6 +2678,7 @@ open class OpenAPSBoostPlugin @Inject constructor(
             determineBasalResult.mealData = mealData
             lastAPSResult = determineBasalResult
             lastAPSRun = now
+            it.eventualBG?.let { predicted -> lastPrediction = now to predicted }
             aapsLogger.debug(LTag.APS, "Result: $it")
             rxBus.send(EventAPSCalculationFinished())
         }
