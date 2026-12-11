@@ -235,6 +235,9 @@ enum class NotificationId(
     /** Bolus succeeded but the accompanying carbs could not be persisted — the user must re-enter them. */
     CARBS_STORE_FAILED(URGENT, PUMP),
 
+    /** A bolus with carbs was reported as failed. The carbs are not saved until the user asks for it. */
+    BOLUS_FAILED_CARBS_NOT_SAVED(URGENT, PUMP),
+
     /**
      * The AAPS directory can no longer be reached, so the Dexcom ONE+ engineering marker file
      * cannot be checked. Distinct from a merely absent marker file, which stays silent. Appended

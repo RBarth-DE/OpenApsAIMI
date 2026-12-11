@@ -24,6 +24,8 @@ import app.aaps.core.interfaces.db.PersistenceLayer
 import app.aaps.core.interfaces.logging.AAPSLogger
 import app.aaps.core.interfaces.logging.LTag
 import app.aaps.core.interfaces.notifications.AlarmSound
+import app.aaps.core.data.model.CA
+import app.aaps.core.interfaces.notifications.NotificationAction
 import app.aaps.core.interfaces.notifications.NotificationId
 import app.aaps.core.interfaces.notifications.NotificationManager
 import app.aaps.core.interfaces.plugin.ActivePlugin
@@ -97,6 +99,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.concurrent.Volatile
+import kotlin.concurrent.atomics.AtomicBoolean
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.math.abs
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -743,8 +748,55 @@ class CommandQueueImplementation(
                 // loss was previously silent (log-only). Alert the user so they can re-enter the carbs.
                 notificationManager.post(NotificationId.CARBS_STORE_FAILED, CoreUiStrings.carbs_not_saved_after_bolus)
             }
+        } else if (hasCarbs && !result.cancelled) {
+            // The pump can report a failure after it gave the insulin. The carbs are then lost and the loop sees
+            // insulin without food, so ask. A bolus the user stopped is not asked about.
+            detailedBolusInfo.carbs = originalCarbs
+            detailedBolusInfo.eCarbs = originalECarbs
+            offerToSaveCarbs(detailedBolusInfo)
         }
         return result
+    }
+
+    /**
+     * Asks the user whether to save the carbs of a failed bolus. Nothing is saved without a tap: after a failed
+     * bolus the user may not eat. The carbs keep the time of the meal.
+     */
+    @OptIn(ExperimentalAtomicApi::class)
+    private fun offerToSaveCarbs(detailedBolusInfo: DetailedBolusInfo) {
+        val carbs = listOfNotNull(
+            if (detailedBolusInfo.carbs != 0.0) detailedBolusInfo.createCarbs() else null,
+            if (detailedBolusInfo.eCarbs != null) detailedBolusInfo.createECarbs() else null
+        )
+        val grams = carbs.sumOf { it.amount }.toInt()
+        // A second tap, for example in the app and in the system notification, must not save twice.
+        val taken = AtomicBoolean(false)
+        notificationManager.post(
+            id = NotificationId.BOLUS_FAILED_CARBS_NOT_SAVED,
+            text = rh.gs(CoreUiStrings.bolus_failed_carbs_not_saved, grams),
+            actions = listOf(
+                NotificationAction(CoreUiStrings.save_carbs) {
+                    if (taken.compareAndSet(expectedValue = false, newValue = true)) appScope.launch { saveOfferedCarbs(carbs) }
+                },
+                NotificationAction(CoreUiStrings.dismiss) {}
+            )
+        )
+    }
+
+    /** Saves the carbs of a failed bolus, but not an entry the user has meanwhile made by hand. */
+    private suspend fun saveOfferedCarbs(carbs: List<CA>) {
+        try {
+            val since = carbs.minOf { it.timestamp } - SAME_CARBS_WINDOW_MS
+            val stored = persistenceLayer.getCarbsFromTimeNotExpanded(since, true)
+            carbs.filterNot { offered ->
+                stored.any { it.isValid && it.amount == offered.amount && abs(it.timestamp - offered.timestamp) <= SAME_CARBS_WINDOW_MS }
+            }.forEach {
+                persistenceLayer.insertOrUpdateCarbs(carbs = it, action = Action.CARBS, source = Sources.Database)
+            }
+        } catch (e: Exception) {
+            aapsLogger.error(LTag.PUMPQUEUE, "Failed to store carbs of a failed bolus", e)
+            notificationManager.post(NotificationId.CARBS_STORE_FAILED, CoreUiStrings.carbs_not_saved_after_bolus)
+        }
     }
 
     /** The carbs of [detailedBolusInfo] and the eCarbs of the same meal, whichever it has. */
@@ -986,4 +1038,10 @@ class CommandQueueImplementation(
         return result
     }
 
+
+    private companion object {
+
+        /** An entry of the same amount this close to the meal time counts as already entered. */
+        const val SAME_CARBS_WINDOW_MS = 15 * 60_000L
+    }
 }

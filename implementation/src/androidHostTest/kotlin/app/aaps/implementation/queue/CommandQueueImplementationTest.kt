@@ -402,7 +402,7 @@ class CommandQueueImplementationTest : TestBaseWithProfile() {
     }
 
     /** A bolus through a real executor on a phone that has no Bluetooth permission, for a real pump. */
-    private fun bolusWithoutBluetoothPermission(): PumpEnactResult? {
+    private fun bolusWithoutBluetoothPermission(detailedBolusInfo: DetailedBolusInfo = DetailedBolusInfo()): PumpEnactResult? {
         whenever(config.PUMPDRIVERS).thenReturn(true)
         lateinit var executor: CommandExecutor
         commandQueue = CommandQueueImplementation(
@@ -416,7 +416,7 @@ class CommandQueueImplementationTest : TestBaseWithProfile() {
             TestCommandExecutionPlatform(bluetoothPermission = false), notificationManager
         )
         var result: PumpEnactResult? = null
-        CoroutineScope(Dispatchers.IO).launch { result = commandQueue.bolus(DetailedBolusInfo()) }
+        CoroutineScope(Dispatchers.IO).launch { result = commandQueue.bolus(detailedBolusInfo) }
         var waitedMs = 0
         while (result == null && waitedMs < 8000) {
             Thread.sleep(100); waitedMs += 100
@@ -508,6 +508,45 @@ class CommandQueueImplementationTest : TestBaseWithProfile() {
             eq(NotificationId.CARBS_STORE_FAILED), eq(CoreUiStrings.carbs_not_saved_after_bolus),
             any<NotificationLevel>(), any<Int>(), any<Long>(), any<Long>(), anyOrNull(), any<List<NotificationAction>>(), anyOrNull()
         )
+    }
+
+    /** A failed bolus with 60 g, and the buttons of the notification that asks about the carbs. */
+    private fun failedBolusWithCarbs(): List<NotificationAction> {
+        whenever(notificationManager.notifications).thenReturn(MutableStateFlow(emptyList()))
+        val result = bolusWithoutBluetoothPermission(DetailedBolusInfo().apply { insulin = 1.0; carbs = 60.0 })
+        assertThat(result?.success).isFalse()
+        val actions = argumentCaptor<List<NotificationAction>>()
+        verify(notificationManager).post(
+            eq(NotificationId.BOLUS_FAILED_CARBS_NOT_SAVED), anyOrNull<String>(),
+            any<NotificationLevel>(), any<Int>(), anyOrNull(), actions.capture(), anyOrNull()
+        )
+        return actions.firstValue
+    }
+
+    @Test
+    fun `carbs of a failed bolus are saved once when the user asks for it`() = runTest {
+        val save = failedBolusWithCarbs().first()
+        whenever(persistenceLayer.getCarbsFromTimeNotExpanded(any(), any())).thenReturn(emptyList())
+        // Nothing is saved without a tap.
+        verify(persistenceLayer, never()).insertOrUpdateCarbs(anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull())
+
+        save.action()
+        save.action()
+
+        val saved = argumentCaptor<CA>()
+        verify(persistenceLayer).insertOrUpdateCarbs(saved.capture(), anyOrNull(), anyOrNull(), anyOrNull())
+        assertThat(saved.firstValue.amount).isEqualTo(60.0)
+    }
+
+    @Test
+    fun `carbs the user already entered by hand are not saved again`() = runTest {
+        val save = failedBolusWithCarbs().first()
+        whenever(persistenceLayer.getCarbsFromTimeNotExpanded(any(), any()))
+            .thenReturn(listOf(CA(timestamp = System.currentTimeMillis(), amount = 60.0, duration = 0L)))
+
+        save.action()
+
+        verify(persistenceLayer, never()).insertOrUpdateCarbs(anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull())
     }
 
     @Test
