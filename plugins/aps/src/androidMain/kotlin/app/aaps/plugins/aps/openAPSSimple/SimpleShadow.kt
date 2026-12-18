@@ -249,6 +249,9 @@ class SimpleShadow(
     /** The sport rule phase of the last cycle. For [sportTag]. */
     private var lastSportPhase: SimpleSportRule.Phase = SimpleSportRule.Phase.NONE
 
+    /** The sport rule phase of the last cycle, for the engine. Valid only when the shadow ran in this cycle. */
+    fun currentSportPhase(): SimpleSportRule.Phase = lastSportPhase
+
     /**
      * Works out the sport rule phase of this cycle (see [SimpleSportRule]). Call once per cycle, before [sportTag].
      * Never throws: a failure gives phase NONE.

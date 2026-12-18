@@ -65,4 +65,46 @@ class SimpleSportRuleTest {
         assertThat(SimpleSportRule.tag(Phase.LEAD_IN, null, null, 1.0)).isEqualTo("simpleSport=LEAD_IN,0.00,NA,1.50; ")
         assertThat(SimpleSportRule.tag(Phase.NONE, 0.6, 4.0, 1.3)).isEqualTo("simpleSport=NONE; ")
     }
+
+    // The rule as a limit. Profile basal 0.75 U/h gives a rate cap of 1.125 U/h.
+
+    @Test
+    fun `no sport phase changes nothing`() {
+        val r = SimpleSportRule.limited(Phase.NONE, 0.7, 3.75, 0.75, 180.0)
+        assertThat(r.smbU).isEqualTo(0.7)
+        assertThat(r.rate).isEqualTo(3.75)
+    }
+
+    @Test
+    fun `in every sport phase the SMB goes to zero and the rate is capped`() {
+        for (phase in listOf(Phase.LEAD_IN, Phase.EXERT, Phase.TAIL)) {
+            val r = SimpleSportRule.limited(phase, 0.7, 3.75, 0.75, 200.0)
+            assertThat(r.smbU).isEqualTo(0.0)
+            assertThat(r.rate).isWithin(1.0e-9).of(1.125)
+        }
+    }
+
+    @Test
+    fun `glucose above the limit switches the rule off`() {
+        val r = SimpleSportRule.limited(Phase.LEAD_IN, 0.7, 3.75, 0.75, 250.1)
+        assertThat(r.smbU).isEqualTo(0.7)
+        assertThat(r.rate).isEqualTo(3.75)
+        // At exactly 250 the rule is still on.
+        assertThat(SimpleSportRule.limited(Phase.LEAD_IN, 0.7, null, 0.75, 250.0).smbU).isEqualTo(0.0)
+    }
+
+    @Test
+    fun `a low rate is never raised`() {
+        val r = SimpleSportRule.limited(Phase.EXERT, 0.0, 0.0, 0.75, 120.0)
+        assertThat(r.smbU).isEqualTo(0.0)
+        assertThat(r.rate).isEqualTo(0.0)
+        assertThat(SimpleSportRule.limited(Phase.EXERT, null, 0.5, 0.75, 120.0).rate).isEqualTo(0.5)
+    }
+
+    @Test
+    fun `a missing SMB or rate stays missing`() {
+        val r = SimpleSportRule.limited(Phase.TAIL, null, null, 0.75, 120.0)
+        assertThat(r.smbU).isNull()
+        assertThat(r.rate).isNull()
+    }
 }

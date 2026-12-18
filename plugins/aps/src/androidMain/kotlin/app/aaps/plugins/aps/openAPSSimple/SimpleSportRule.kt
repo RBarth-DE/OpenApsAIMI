@@ -3,7 +3,10 @@ package app.aaps.plugins.aps.openAPSSimple
 import java.util.Locale
 
 /**
- * SimpleSportRule - during sport the dose goes only through the basal rate, never through SMB. SHADOW ONLY.
+ * SimpleSportRule - during sport the dose goes only through the basal rate, never through SMB.
+ *
+ * The tag is shadow only. The Boost engine also applies the rule with [limited] (a limit only, off above
+ * [GATE_MAX_BG_MGDL]), when the Simple shadow runs.
  *
  * One action for the user: set the SPORT context before the sport. No target and no extra setting.
  *  - LEAD_IN: the SPORT context is on and the body is not working yet. The user can reach his start glucose with
@@ -13,8 +16,8 @@ import java.util.Locale
  *    Without a context it lasts [TAIL_MIN] minutes. The sport still lowers the glucose, and a rise often follows it.
  *  - NONE: the rule is off.
  *
- * In every phase except NONE the shadow would block the SMB and cap the temp basal at [BASAL_CAP_FACTOR] times
- * the profile basal. The tag shows what the engine did, so the user can compare.
+ * In every phase except NONE the rule blocks the SMB and caps the temp basal at [BASAL_CAP_FACTOR] times
+ * the profile basal. The tag shows what the engine did before the rule, so the user can compare.
  *
  * It is a pure object and has no state. The caller keeps the time of the last exertion.
  */
@@ -26,7 +29,29 @@ object SimpleSportRule {
     /** The temp basal cap, as a multiple of the profile basal. */
     const val BASAL_CAP_FACTOR = 1.5
 
+    /** Above this glucose (mg/dL) the rule is off, so a real high can still be corrected. */
+    const val GATE_MAX_BG_MGDL = 250.0
+
     enum class Phase { NONE, LEAD_IN, EXERT, TAIL }
+
+    /** The SMB (units, or null) and the temp basal rate (U/h, or null) after the rule. */
+    data class Limited(val smbU: Double?, val rate: Double?)
+
+    /**
+     * The rule as a limit. In a sport phase, and while glucose is not above [GATE_MAX_BG_MGDL], the SMB goes to 0
+     * and the temp basal rate goes down to [BASAL_CAP_FACTOR] times [profileBasal]. It never raises a dose or a
+     * rate. A missing SMB or rate stays missing.
+     *
+     * Why: on 2026-12-15 the engine gave 3.7 U of SMB and temp basals up to 3.75 U/h in the lead-in of a run
+     * (BG 195 to 250, target 180). Glucose then fell from 287 to 45 in 50 minutes.
+     */
+    fun limited(phase: Phase, smbU: Double?, rate: Double?, profileBasal: Double, bgMgdl: Double): Limited {
+        if (phase == Phase.NONE || bgMgdl > GATE_MAX_BG_MGDL) return Limited(smbU, rate)
+        val newSmb = if (smbU != null && smbU > 0.0) 0.0 else smbU
+        val cap = profileBasal * BASAL_CAP_FACTOR
+        val newRate = if (rate != null && rate.isFinite() && rate > cap) cap else rate
+        return Limited(newSmb, newRate)
+    }
 
     /**
      * @param sportContextStartMs start of the active SPORT context, or null when there is none.
