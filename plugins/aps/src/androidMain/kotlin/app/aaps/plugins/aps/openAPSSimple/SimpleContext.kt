@@ -3,7 +3,8 @@ package app.aaps.plugins.aps.openAPSSimple
 import java.util.Locale
 
 /**
- * SimpleContext - things the CGM cannot see: sport, illness, stress, alcohol. SHADOW ONLY.
+ * SimpleContext - things the CGM cannot see: sport, illness, stress, alcohol. The factors are SHADOW ONLY.
+ * The one active rule is [alcoholLimitOn], which the Boost engine uses as a limit.
  * (Design section 6b. "Slow carb meal" is not a context, it is the pizza preset - R7.)
  *
  * The user writes a Care Portal note: `simple <context> [low|medium|high] [minutes]`
@@ -104,6 +105,24 @@ object SimpleContext {
             .filter { it.minutesLeft(nowMs) > 0.0 }
             .filter { !SimpleAnnounce.isCancelled(notes, SimpleAnnounce.Scope.CONTEXT, it.startMs, nowMs) }
             .maxByOrNull { it.startMs }
+
+    /** The shortest time the alcohol limit stays on after a press, in minutes. */
+    const val ALCOHOL_LIMIT_MIN_MINUTES = 240
+
+    /**
+     * True while the alcohol limit of the engine is on: an alcohol note counts for its own duration, but at least
+     * [ALCOHOL_LIMIT_MIN_MINUTES]. Every note counts, so a later short one cannot end an earlier long one.
+     * A "context off" note after the alcohol note ends it (see [SimpleAnnounce.isCancelled]).
+     *
+     * Why the minimum: on 2026-12-19 the second note ran out two hours before a low of 48.
+     */
+    fun alcoholLimitOn(notes: List<Pair<Long, String?>>, nowMs: Long): Boolean =
+        notes.any { (time, text) ->
+            val active = parse(text, time)
+            active != null && active.kind == Kind.ALCOHOL && time <= nowMs &&
+                nowMs - time < maxOf(active.durationMin, ALCOHOL_LIMIT_MIN_MINUTES) * 60_000L &&
+                !SimpleAnnounce.isCancelled(notes, SimpleAnnounce.Scope.CONTEXT, time, nowMs)
+        }
 
     /**
      * @param bg glucose, mg/dL.

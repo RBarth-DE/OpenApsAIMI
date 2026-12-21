@@ -188,4 +188,44 @@ class SimpleContextTest {
 
         assertThat(tag).isEqualTo("simpleCtx=SPORT,MEDIUM,60,0.850,0,0; ")
     }
+
+    // The alcohol limit of the engine.
+
+    private val hour = 60 * 60_000L
+    private val pressMs = 1_000_000_000_000L
+
+    private fun limitOn(afterMs: Long, vararg notes: Pair<Long, String?>) =
+        SimpleContext.alcoholLimitOn(notes.toList(), pressMs + afterMs)
+
+    @Test
+    fun `a short alcohol note still limits for four hours`() {
+        val note = pressMs to "simple alcohol medium 120"
+        assertThat(limitOn(0, note)).isTrue()
+        assertThat(limitOn(4 * hour - 1, note)).isTrue()
+        assertThat(limitOn(4 * hour, note)).isFalse()
+    }
+
+    @Test
+    fun `a long alcohol note limits for its own time`() {
+        val note = pressMs to "simple alcohol high 480"
+        assertThat(limitOn(8 * hour - 1, note)).isTrue()
+        assertThat(limitOn(8 * hour, note)).isFalse()
+    }
+
+    @Test
+    fun `a later short note does not end an earlier long one`() {
+        assertThat(limitOn(7 * hour, pressMs to "simple alcohol 480", pressMs + hour to "simple alcohol 120")).isTrue()
+    }
+
+    @Test
+    fun `other contexts, other notes and future notes do not limit`() {
+        assertThat(limitOn(0, pressMs to "simple sport medium 180", pressMs to "a beer", pressMs to null)).isFalse()
+        assertThat(limitOn(-1, pressMs to "simple alcohol medium 240")).isFalse()
+    }
+
+    @Test
+    fun `context off ends the limit`() {
+        assertThat(limitOn(2 * hour, pressMs to "simple alcohol medium 240", pressMs + hour to "simple off context")).isFalse()
+    }
 }
+

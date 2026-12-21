@@ -2211,14 +2211,23 @@ open class OpenAPSBoostPlugin @Inject constructor(
             if (simpleRuns) runCatching { it.reason.append(simpleShadow.sportTag(it.units, it.rate, oapsProfile.current_basal)) }
                 .onFailure { t -> aapsLogger.error(LTag.APS, "Simple sport tag failed (swallowed)", t) }
 
-            // Sport gate: in a sport phase the dose goes only through the basal rate, never through SMB.
-            // A limit only (never raises), off above SimpleSportRule.GATE_MAX_BG_MGDL. The phase is fresh only when
-            // the Simple shadow ran in this cycle. A failure leaves the engine dose as it is.
-            if (simpleRuns) runCatching {
-                val phase = simpleShadow.currentSportPhase()
+            // Sport and alcohol gate: in a sport phase, or after an alcohol note, the dose goes only through a
+            // capped basal rate, never through SMB. A limit only (never raises), off above
+            // SimpleSportRule.GATE_MAX_BG_MGDL. The sport phase is fresh only when the Simple shadow ran in this
+            // cycle. The alcohol note needs no shadow. A failure leaves the engine dose as it is.
+            runCatching {
+                val phase = if (simpleRuns) simpleShadow.currentSportPhase() else SimpleSportRule.Phase.NONE
+                val gateNotes = persistenceLayer.getTherapyEventDataFromTime(now - 24L * 60 * 60_000L, TE.Type.NOTE, true)
+                    .map { te -> te.timestamp to te.note }
+                val alcoholOn = SimpleContext.alcoholLimitOn(gateNotes, now)
+                if (phase == SimpleSportRule.Phase.NONE && !alcoholOn) return@runCatching
+                val label = listOfNotNull(
+                    "sport gate ${phase.name}".takeIf { phase != SimpleSportRule.Phase.NONE },
+                    "alcohol gate".takeIf { alcoholOn }
+                ).joinToString(" + ")
                 val proposedSmb = it.units
                 val proposedRate = it.rate
-                val gated = SimpleSportRule.limited(phase, proposedSmb, proposedRate, oapsProfile.current_basal, glucoseStatus.glucose)
+                val gated = SimpleSportRule.limit(proposedSmb, proposedRate, oapsProfile.current_basal, glucoseStatus.glucose)
                 val smbCut = proposedSmb != null && gated.smbU != null && gated.smbU < proposedSmb
                 val rateCut = proposedRate != null && gated.rate != null && gated.rate < proposedRate
                 if (smbCut) it.units = gated.smbU
@@ -2226,10 +2235,10 @@ open class OpenAPSBoostPlugin @Inject constructor(
                 if (smbCut || rateCut) {
                     val smbText = if (smbCut) "SMB ${Round.roundTo(proposedSmb ?: 0.0, 0.001)}U→${Round.roundTo(gated.smbU ?: 0.0, 0.001)}U" else ""
                     val rateText = if (rateCut) "rate ${Round.roundTo(proposedRate ?: 0.0, 0.001)}→${Round.roundTo(gated.rate ?: 0.0, 0.001)}U/h" else ""
-                    it.reason.append("sport gate ${phase.name} ${listOf(smbText, rateText).filter { text -> text.isNotEmpty() }.joinToString(", ")}; ")
-                    aapsLogger.info(LTag.APS, "Sport gate ${phase.name}: SMB $proposedSmb -> ${gated.smbU}, rate $proposedRate -> ${gated.rate}")
+                    it.reason.append("$label ${listOf(smbText, rateText).filter { text -> text.isNotEmpty() }.joinToString(", ")}; ")
+                    aapsLogger.info(LTag.APS, "$label: SMB $proposedSmb -> ${gated.smbU}, rate $proposedRate -> ${gated.rate}")
                 }
-            }.onFailure { t -> aapsLogger.error(LTag.APS, "Sport gate failed (dose untouched)", t) }
+            }.onFailure { t -> aapsLogger.error(LTag.APS, "Sport and alcohol gate failed (dose untouched)", t) }
 
             // ACTIVE Simple layer (design step 6). ONLY when the plugin "Simple" is the active APS (simpleActive = true).
             // Boost and Boost V6 never reach this block. It scales the engine SMB (0.5x to 1.5x) and adds the preset mini

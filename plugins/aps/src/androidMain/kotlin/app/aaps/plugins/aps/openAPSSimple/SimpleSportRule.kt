@@ -45,8 +45,12 @@ object SimpleSportRule {
      * Why: on 2026-12-15 the engine gave 3.7 U of SMB and temp basals up to 3.75 U/h in the lead-in of a run
      * (BG 195 to 250, target 180). Glucose then fell from 287 to 45 in 50 minutes.
      */
-    fun limited(phase: Phase, smbU: Double?, rate: Double?, profileBasal: Double, bgMgdl: Double): Limited {
-        if (phase == Phase.NONE || bgMgdl > GATE_MAX_BG_MGDL) return Limited(smbU, rate)
+    fun limited(phase: Phase, smbU: Double?, rate: Double?, profileBasal: Double, bgMgdl: Double): Limited =
+        if (phase == Phase.NONE) Limited(smbU, rate) else limit(smbU, rate, profileBasal, bgMgdl)
+
+    /** The limit itself, without the sport phase. The alcohol limit of the engine uses it too. */
+    fun limit(smbU: Double?, rate: Double?, profileBasal: Double, bgMgdl: Double): Limited {
+        if (bgMgdl > GATE_MAX_BG_MGDL) return Limited(smbU, rate)
         val newSmb = if (smbU != null && smbU > 0.0) 0.0 else smbU
         val cap = profileBasal * BASAL_CAP_FACTOR
         val newRate = if (rate != null && rate.isFinite() && rate > cap) cap else rate
