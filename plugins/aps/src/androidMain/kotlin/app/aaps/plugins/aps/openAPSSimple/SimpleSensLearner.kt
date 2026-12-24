@@ -115,7 +115,9 @@ class SimpleSensLearner {
     companion object {
 
         /** Version of the saved text. Change it to drop every saved state (a reset for all users). */
-        const val STATE_VERSION = 1
+        const val STATE_VERSION = 2
+        // History: 1 -> 2 on 2026-12-23. The learner sat at 0.80-0.87 for weeks, but its real 30 minute errors of
+        // the last week were balanced (median -1 mg/dL) and the slow leak could not bring it back to 1.0.
 
         /**
          * Builds a learner from saved text. Returns a fresh learner (multiplier 1.0) if the text is

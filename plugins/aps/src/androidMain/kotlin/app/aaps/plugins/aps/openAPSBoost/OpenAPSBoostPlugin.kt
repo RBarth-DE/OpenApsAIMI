@@ -269,6 +269,21 @@ open class OpenAPSBoostPlugin @Inject constructor(
             return floor(room / increment + 1.0e-9) * increment
         }
 
+        /** At night, a temp basal rate is limited to this many times the profile basal. */
+        internal const val NIGHT_RATE_CAP_FACTOR = 2.0
+
+        /**
+         * The temp basal rate allowed at night. The night SMB limit does not cover the temp basal: in the nights of
+         * 2026-12-17 to 2026-12-19 the engine ran 4 U/h (about 3 times the night basal) for hours, and the next
+         * morning glucose was 54 and 48. It is a limit only: it never raises a rate. A missing or not finite rate
+         * stays as it is. It is off above [NIGHT_SMB_LIMIT_MAX_BG_MGDL], like the night SMB limit.
+         */
+        internal fun nightRateLimited(rate: Double?, inNight: Boolean, bgMgdl: Double, profileBasal: Double): Double? {
+            if (rate == null || !rate.isFinite() || !inNight || bgMgdl > NIGHT_SMB_LIMIT_MAX_BG_MGDL || profileBasal <= 0.0) return rate
+            val cap = profileBasal * NIGHT_RATE_CAP_FACTOR
+            return if (rate > cap) cap else rate
+        }
+
         /**
          * Picks the sensitivity ratio that scales basal / targets / CR in determine_basal.
          * TDD-DynISF and traditional oref autosens are alternative adaptation mechanisms — never both:
@@ -2183,6 +2198,18 @@ open class OpenAPSBoostPlugin @Inject constructor(
                     it.units = limitedU
                     it.reason.append("night SMB limit ${Round.roundTo(proposedU, 0.001)}U→${Round.roundTo(limitedU, 0.001)}U (${Round.roundTo(recentSmbVolume60Min, 0.01)}U in 60 min, cap ${NIGHT_SMB_CAP_60MIN_U}U); ")
                     aapsLogger.info(LTag.APS, "Night SMB limit: $proposedU U -> $limitedU U (last 60 min: $recentSmbVolume60Min U)")
+                }
+            }
+
+            // Night temp basal limit: the same night condition as the SMB limit above, but for the rate.
+            run {
+                val proposedRate = it.rate ?: return@run
+                val inNight = preMealNightBlock(inPreMealNightWindow, sleepStateCached.state) != null
+                val limitedRate = nightRateLimited(proposedRate, inNight, glucoseStatus.glucose, oapsProfile.current_basal) ?: return@run
+                if (limitedRate < proposedRate) {
+                    it.rate = limitedRate
+                    it.reason.append("night rate limit ${Round.roundTo(proposedRate, 0.001)}→${Round.roundTo(limitedRate, 0.001)}U/h (cap ${NIGHT_RATE_CAP_FACTOR}x basal); ")
+                    aapsLogger.info(LTag.APS, "Night rate limit: $proposedRate U/h -> $limitedRate U/h (basal ${oapsProfile.current_basal})")
                 }
             }
 
